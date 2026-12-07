@@ -1,6 +1,8 @@
 pub mod markdown;
 pub mod note;
+pub mod portability;
 pub mod project;
+pub mod recurrence;
 pub mod search;
 pub mod tag;
 pub mod task;

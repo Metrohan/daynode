@@ -19,6 +19,7 @@ use crate::web;
 use crate::web::notes as note_handlers;
 use crate::web::projects as project_handlers;
 use crate::web::search as search_handlers;
+use crate::web::settings as settings_handlers;
 use crate::web::tasks as task_handlers;
 
 #[derive(Clone)]
@@ -119,8 +120,36 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/notes/{id}/export", get(note_handlers::note_export_md))
         .route("/search", get(search_handlers::search_page))
-        // Settings (Phase 4)
-        .route("/settings", get(web::settings_view))
+        // Settings, Backup & Portability
+        .route("/settings", get(settings_handlers::settings_page))
+        .route(
+            "/settings/preferences",
+            post(settings_handlers::update_preferences),
+        )
+        .route(
+            "/settings/backup/sqlite",
+            get(settings_handlers::download_sqlite_backup),
+        )
+        .route(
+            "/settings/export/tasks.json",
+            get(settings_handlers::download_tasks_json),
+        )
+        .route(
+            "/settings/export/tasks.csv",
+            get(settings_handlers::download_tasks_csv),
+        )
+        .route(
+            "/settings/export/notes.md",
+            get(settings_handlers::download_notes_markdown),
+        )
+        .route(
+            "/settings/export/workspace.json",
+            get(settings_handlers::download_workspace_json),
+        )
+        .route(
+            "/settings/import/workspace",
+            post(settings_handlers::import_workspace),
+        )
         .with_state(state)
         .layer(middleware::from_fn(security_headers))
         .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))

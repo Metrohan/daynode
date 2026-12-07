@@ -37,6 +37,9 @@
                     </span>
                 {% when None %}
             {% endmatch %}
+            {% if task.is_recurring %}
+                <span class="meta-badge" title="Recurring task">&#8635;</span>
+            {% endif %}
             {% if task.subtask_total > 0 %}
                 <span class="meta-badge">{{ task.subtask_done }}/{{ task.subtask_total }} subtasks</span>
             {% endif %}

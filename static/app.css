@@ -1147,3 +1147,31 @@ html[data-theme="dark"] .hl-number  { color: #fbbf24; }
         display: none;
     }
 }
+
+/* Settings notice & shortcuts */
+.notice-banner {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 0.65rem 0.85rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.shortcuts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 0.5rem;
+    font-size: 0.88rem;
+}
+
+kbd {
+    display: inline-block;
+    padding: 0.12rem 0.4rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}

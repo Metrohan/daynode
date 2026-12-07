@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
+
+{% block content %}
+<div class="projects-layout">
+    {% match notice %}
+        {% when Some with (msg) %}
+            <div class="notice-banner" role="status">{{ msg }}</div>
+        {% when None %}
+    {% endmatch %}
+
+    <section class="project-create-card">
+        <h2>Preferences</h2>
+        <form method="post" action="/settings/preferences" class="stack-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="field-grid">
+                <label class="field">
+                    <span>Timezone (IANA)</span>
+                    <input type="text" name="timezone" value="{{ timezone }}" required placeholder="Europe/Istanbul">
+                </label>
+                <label class="field">
+                    <span>Theme</span>
+                    <select name="theme" class="meta-input">
+                        <option value="system"{% if theme == "system" %} selected{% endif %}>System</option>
+                        <option value="light"{% if theme == "light" %} selected{% endif %}>Light</option>
+                        <option value="dark"{% if theme == "dark" %} selected{% endif %}>Dark</option>
+                    </select>
+                </label>
+            </div>
+            <div>
+                <button type="submit" class="btn-primary">Save Preferences</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="project-create-card">
+        <h2>Backup &amp; Data Export</h2>
+        <p class="muted-text">SQLite backups use online <code>VACUUM INTO</code> so WAL transactions remain consistent without stopping Daynode.</p>
+        <div class="note-toolbar-actions">
+            <a href="/settings/backup/sqlite" class="btn-primary">Download SQLite Backup (.db)</a>
+            <a href="/settings/export/workspace.json" class="btn-secondary">Full Workspace (.json)</a>
+            <a href="/settings/export/tasks.json" class="btn-secondary">Tasks (.json)</a>
+            <a href="/settings/export/tasks.csv" class="btn-secondary">Tasks (.csv)</a>
+            <a href="/settings/export/notes.md" class="btn-secondary">All Notes (.md)</a>
+        </div>
+    </section>
+
+    <section class="project-create-card">
+        <h2>Import Workspace JSON</h2>
+        <p class="muted-text">Paste a previously exported <code>daynode-workspace.json</code> payload to restore projects, tasks, subtasks, notes, tags, and links.</p>
+        <form method="post" action="/settings/import/workspace" class="stack-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label class="field">
+                <span>Workspace JSON</span>
+                <textarea name="workspace_json" rows="6" required placeholder='{"version": 1, ...}'></textarea>
+            </label>
+            <div>
+                <button type="submit" class="btn-secondary">Import Workspace</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="project-create-card">
+        <h2>Keyboard Shortcuts</h2>
+        <div class="shortcuts-grid">
+            <div><kbd>n</kbd> Quick add task</div>
+            <div><kbd>/</kbd> Search workspace</div>
+            <div><kbd>g</kbd> then <kbd>t</kbd> Go to Today</div>
+            <div><kbd>g</kbd> then <kbd>i</kbd> Go to Inbox</div>
+            <div><kbd>g</kbd> then <kbd>u</kbd> Go to Upcoming</div>
+            <div><kbd>g</kbd> then <kbd>n</kbd> Go to Notes</div>
+            <div><kbd>g</kbd> then <kbd>p</kbd> Go to Projects</div>
+            <div><kbd>Esc</kbd> Close detail panel</div>
+        </div>
+    </section>
+</div>
+{% endblock %}

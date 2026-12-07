@@ -1,10 +1,13 @@
-use chrono::Utc;
+use chrono::{NaiveDate, Utc};
 use sqlx::{QueryBuilder, Row, Sqlite, SqlitePool};
 
 use crate::domain::markdown::render_safe_markdown;
 use crate::domain::note::{list_linked_notes_for_task, LinkedNoteRef};
+use crate::domain::recurrence::{
+    create_recurrence_rule, get_recurrence_rule, next_due_date, RecurrenceInput,
+};
 use crate::domain::tag::{get_tags_for_task, parse_tag_csv, sync_task_tags};
-use crate::domain::time::{normalize_due_date, normalize_due_time};
+use crate::domain::time::{normalize_due_date, normalize_due_time, today_in_tz};
 use crate::error::AppError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,6 +61,7 @@ pub struct TaskListItem {
     pub subtask_total: i64,
     pub subtask_done: i64,
     pub is_overdue: bool,
+    pub is_recurring: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -77,6 +81,10 @@ pub struct TaskDetail {
     pub tags_csv: String,
     pub linked_notes: Vec<LinkedNoteRef>,
     pub subtasks: Vec<Subtask>,
+    pub recurrence_frequency: String,
+    pub recurrence_interval: i64,
+    pub recurrence_weekdays: String,
+    pub recurrence_end_date: String,
 }
 
 #[derive(Debug, Clone)]
@@ -106,6 +114,7 @@ pub struct UpdateTaskInput {
     pub due_date: Option<String>,
     pub due_time: Option<String>,
     pub tags_csv: Option<String>,
+    pub recurrence: Option<RecurrenceInput>,
 }
 
 #[derive(Debug, Default)]
@@ -125,6 +134,7 @@ pub async fn list_tasks(
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
         "SELECT t.id, t.project_id, p.name AS project_name, p.color AS project_color,
                 t.title, t.priority, t.due_date, t.due_time, t.is_completed, t.completed_at,
+                t.recurrence_rule_id,
                 (SELECT COUNT(*) FROM subtasks s WHERE s.task_id = t.id) AS subtask_total,
                 (SELECT COUNT(*) FROM subtasks s WHERE s.task_id = t.id AND s.is_completed = 1) AS subtask_done
          FROM tasks t
@@ -206,6 +216,8 @@ pub async fn list_tasks(
         let is_completed = row.try_get::<i64, _>("is_completed")? != 0;
         let is_overdue = !is_completed && due_date.as_deref().map(|d| d < today).unwrap_or(false);
 
+        let recurrence_rule_id: Option<i64> = row.try_get("recurrence_rule_id")?;
+
         items.push(TaskListItem {
             id: row.try_get("id")?,
             project_id: row.try_get("project_id")?,
@@ -220,6 +232,7 @@ pub async fn list_tasks(
             subtask_total: row.try_get("subtask_total")?,
             subtask_done: row.try_get("subtask_done")?,
             is_overdue,
+            is_recurring: recurrence_rule_id.is_some(),
         });
     }
 
@@ -235,6 +248,7 @@ pub async fn get_task_item(
     let row = sqlx::query(
         "SELECT t.id, t.project_id, p.name AS project_name, p.color AS project_color,
                 t.title, t.priority, t.due_date, t.due_time, t.is_completed, t.completed_at,
+                t.recurrence_rule_id,
                 (SELECT COUNT(*) FROM subtasks s WHERE s.task_id = t.id) AS subtask_total,
                 (SELECT COUNT(*) FROM subtasks s WHERE s.task_id = t.id AND s.is_completed = 1) AS subtask_done
          FROM tasks t
@@ -254,6 +268,8 @@ pub async fn get_task_item(
     let is_completed = row.try_get::<i64, _>("is_completed")? != 0;
     let is_overdue = !is_completed && due_date.as_deref().map(|d| d < today).unwrap_or(false);
 
+    let recurrence_rule_id: Option<i64> = row.try_get("recurrence_rule_id")?;
+
     Ok(Some(TaskListItem {
         id: row.try_get("id")?,
         project_id: row.try_get("project_id")?,
@@ -268,6 +284,7 @@ pub async fn get_task_item(
         subtask_total: row.try_get("subtask_total")?,
         subtask_done: row.try_get("subtask_done")?,
         is_overdue,
+        is_recurring: recurrence_rule_id.is_some(),
     }))
 }
 
@@ -277,7 +294,7 @@ pub async fn get_task_detail(
     task_id: i64,
 ) -> Result<Option<TaskDetail>, AppError> {
     let row = sqlx::query(
-        "SELECT id, project_id, title, description_md, priority, due_date, due_time,
+        "SELECT id, project_id, recurrence_rule_id, title, description_md, priority, due_date, due_time,
                 is_completed, completed_at, created_at, updated_at
          FROM tasks
          WHERE id = ? AND user_id = ?",
@@ -315,6 +332,22 @@ pub async fn get_task_detail(
     let description_html = render_safe_markdown(&description_md);
     let tags_csv = get_tags_for_task(pool, task_id).await?.join(", ");
     let linked_notes = list_linked_notes_for_task(pool, user_id, task_id).await?;
+    let recurrence_rule_id: Option<i64> = row.try_get("recurrence_rule_id")?;
+    let rule = match recurrence_rule_id {
+        Some(rid) => get_recurrence_rule(pool, user_id, rid).await?,
+        None => None,
+    };
+
+    let (recurrence_frequency, recurrence_interval, recurrence_weekdays, recurrence_end_date) =
+        match rule {
+            Some(r) => (
+                r.frequency,
+                r.interval_value,
+                r.weekdays.unwrap_or_default(),
+                r.end_date.unwrap_or_default(),
+            ),
+            None => ("none".to_string(), 1, String::new(), String::new()),
+        };
 
     Ok(Some(TaskDetail {
         id: row.try_get("id")?,
@@ -332,6 +365,10 @@ pub async fn get_task_detail(
         tags_csv,
         linked_notes,
         subtasks,
+        recurrence_frequency,
+        recurrence_interval,
+        recurrence_weekdays,
+        recurrence_end_date,
     }))
 }
 
@@ -400,14 +437,27 @@ pub async fn update_task(
     let project_id = verify_project_ownership(pool, user_id, input.project_id).await?;
     let now = Utc::now().to_rfc3339();
 
+    let recurrence_rule_id = match input.recurrence.as_ref() {
+        Some(rec) => create_recurrence_rule(pool, user_id, rec, due_date.as_deref()).await?,
+        None => sqlx::query_scalar::<_, Option<i64>>(
+            "SELECT recurrence_rule_id FROM tasks WHERE id = ? AND user_id = ?",
+        )
+        .bind(task_id)
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await?
+        .flatten(),
+    };
+
     let res = sqlx::query(
         "UPDATE tasks
-         SET title = ?, description_md = ?, project_id = ?, priority = ?, due_date = ?, due_time = ?, updated_at = ?
+         SET title = ?, description_md = ?, project_id = ?, recurrence_rule_id = ?, priority = ?, due_date = ?, due_time = ?, updated_at = ?
          WHERE id = ? AND user_id = ?",
     )
     .bind(title)
     .bind(input.description_md.trim())
     .bind(project_id)
+    .bind(recurrence_rule_id)
     .bind(priority)
     .bind(due_date)
     .bind(due_time)
@@ -433,12 +483,17 @@ pub async fn toggle_task_complete(
     pool: &SqlitePool,
     user_id: i64,
     task_id: i64,
+    tz_name: &str,
 ) -> Result<bool, AppError> {
-    let row = sqlx::query("SELECT is_completed FROM tasks WHERE id = ? AND user_id = ?")
-        .bind(task_id)
-        .bind(user_id)
-        .fetch_optional(pool)
-        .await?;
+    let row = sqlx::query(
+        "SELECT project_id, recurrence_rule_id, title, description_md, priority, due_date, due_time, is_completed
+         FROM tasks
+         WHERE id = ? AND user_id = ?",
+    )
+    .bind(task_id)
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await?;
 
     let Some(row) = row else {
         return Err(AppError::NotFound);
@@ -453,6 +508,8 @@ pub async fn toggle_task_complete(
         None
     };
 
+    let recurrence_rule_id: Option<i64> = row.try_get("recurrence_rule_id")?;
+
     sqlx::query(
         "UPDATE tasks
          SET is_completed = ?, completed_at = ?, updated_at = ?
@@ -465,6 +522,75 @@ pub async fn toggle_task_complete(
     .bind(user_id)
     .execute(pool)
     .await?;
+
+    // Lazy recurrence spawning: when completing a recurring task, create the next open occurrence.
+    if next_completed {
+        if let Some(rule_id) = recurrence_rule_id {
+            if let Some(rule) = get_recurrence_rule(pool, user_id, rule_id).await? {
+                let due_date_str: Option<String> = row.try_get("due_date")?;
+                let base_date = due_date_str
+                    .as_deref()
+                    .and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok())
+                    .unwrap_or_else(|| today_in_tz(tz_name));
+
+                if let Some(next_date) = next_due_date(&rule, base_date) {
+                    let next_due_str = next_date.format("%Y-%m-%d").to_string();
+                    let project_id: Option<i64> = row.try_get("project_id")?;
+                    let title: String = row.try_get("title")?;
+                    let description_md: String = row.try_get("description_md")?;
+                    let priority: i64 = row.try_get("priority")?;
+                    let due_time: Option<String> = row.try_get("due_time")?;
+
+                    let new_res = sqlx::query(
+                        "INSERT INTO tasks (user_id, project_id, recurrence_rule_id, title, description_md, priority, due_date, due_time, created_at, updated_at)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    )
+                    .bind(user_id)
+                    .bind(project_id)
+                    .bind(rule_id)
+                    .bind(&title)
+                    .bind(&description_md)
+                    .bind(priority)
+                    .bind(&next_due_str)
+                    .bind(&due_time)
+                    .bind(&now)
+                    .bind(&now)
+                    .execute(pool)
+                    .await?;
+
+                    let new_task_id = new_res.last_insert_rowid();
+
+                    // Copy tags and reset subtasks on the new occurrence.
+                    let tags = get_tags_for_task(pool, task_id).await?;
+                    if !tags.is_empty() {
+                        sync_task_tags(pool, user_id, new_task_id, &tags).await?;
+                    }
+
+                    let sub_rows = sqlx::query(
+                        "SELECT title, position FROM subtasks WHERE task_id = ? ORDER BY position ASC, id ASC",
+                    )
+                    .bind(task_id)
+                    .fetch_all(pool)
+                    .await?;
+                    for s in sub_rows {
+                        let stitle: String = s.try_get("title")?;
+                        let pos: i64 = s.try_get("position")?;
+                        sqlx::query(
+                            "INSERT INTO subtasks (task_id, title, is_completed, position, created_at, updated_at)
+                             VALUES (?, ?, 0, ?, ?, ?)",
+                        )
+                        .bind(new_task_id)
+                        .bind(&stitle)
+                        .bind(pos)
+                        .bind(&now)
+                        .bind(&now)
+                        .execute(pool)
+                        .await?;
+                    }
+                }
+            }
+        }
+    }
 
     Ok(next_completed)
 }

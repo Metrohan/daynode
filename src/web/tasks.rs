@@ -8,6 +8,7 @@ use crate::app::AppState;
 use crate::auth::csrf::{extract_header_csrf, verify_csrf};
 use crate::auth::AuthUser;
 use crate::domain::project::{get_project, list_projects, Project};
+use crate::domain::recurrence::RecurrenceInput;
 use crate::domain::task::{
     add_subtask, bulk_complete_tasks, bulk_delete_tasks, bulk_move_tasks, create_task,
     delete_subtask, delete_task, get_task_detail, get_task_item, list_tasks, toggle_subtask,
@@ -73,7 +74,6 @@ pub struct CreateTaskForm {
     pub priority: Option<String>,
     pub due_date: Option<String>,
     pub due_time: Option<String>,
-    pub tags_csv: Option<String>,
     pub return_to: Option<String>,
 }
 
@@ -88,6 +88,10 @@ pub struct UpdateTaskForm {
     pub due_date: Option<String>,
     pub due_time: Option<String>,
     pub tags_csv: Option<String>,
+    pub recurrence_frequency: Option<String>,
+    pub recurrence_interval: Option<String>,
+    pub recurrence_weekdays: Option<String>,
+    pub recurrence_end_date: Option<String>,
     pub return_to: Option<String>,
 }
 
@@ -382,6 +386,13 @@ pub async fn task_update(
     let provided = extract_header_csrf(&headers).or(form.csrf_token.as_deref());
     verify_csrf(&user.csrf_token, provided)?;
 
+    let recurrence = form.recurrence_frequency.map(|frequency| RecurrenceInput {
+        frequency,
+        interval_value: parse_opt_i64(form.recurrence_interval.as_deref()).unwrap_or(1),
+        weekdays: form.recurrence_weekdays,
+        end_date: form.recurrence_end_date,
+    });
+
     update_task(
         &state.pool,
         user.id,
@@ -394,6 +405,7 @@ pub async fn task_update(
             due_date: form.due_date,
             due_time: form.due_time,
             tags_csv: form.tags_csv,
+            recurrence,
         },
     )
     .await?;
@@ -431,7 +443,7 @@ pub async fn task_toggle(
     let provided = extract_header_csrf(&headers).or(form.csrf_token.as_deref());
     verify_csrf(&user.csrf_token, provided)?;
 
-    toggle_task_complete(&state.pool, user.id, task_id).await?;
+    toggle_task_complete(&state.pool, user.id, task_id, &user.timezone).await?;
     let return_to = safe_return_to(form.return_to.as_deref(), "/tasks");
 
     if is_htmx(&headers) {

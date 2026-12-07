@@ -90,3 +90,58 @@
         });
     }
 })();
+
+(() => {
+    // Keyboard shortcuts (ignored while typing inside inputs/textareas).
+    let pendingG = false;
+    let gTimer = null;
+
+    const isEditable = (el) => {
+        if (!el) return false;
+        const tag = el.tagName;
+        return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+    };
+
+    document.addEventListener("keydown", (evt) => {
+        if (evt.metaKey || evt.ctrlKey || evt.altKey) return;
+        if (isEditable(evt.target)) return;
+
+        if (pendingG) {
+            pendingG = false;
+            if (gTimer) clearTimeout(gTimer);
+            const map = {
+                t: "/today",
+                i: "/inbox",
+                u: "/upcoming",
+                n: "/notes",
+                p: "/projects",
+            };
+            if (map[evt.key]) {
+                evt.preventDefault();
+                window.location.href = map[evt.key];
+            }
+            return;
+        }
+
+        if (evt.key === "g") {
+            pendingG = true;
+            gTimer = setTimeout(() => { pendingG = false; }, 1000);
+        } else if (evt.key === "n") {
+            evt.preventDefault();
+            const quick = document.getElementById("quick-task-input");
+            if (quick) {
+                quick.focus();
+            } else {
+                window.location.href = "/inbox";
+            }
+        } else if (evt.key === "/") {
+            evt.preventDefault();
+            const search = document.querySelector('.topbar-search input[name="q"]');
+            if (search) {
+                search.focus();
+            } else {
+                window.location.href = "/search";
+            }
+        }
+    });
+})();

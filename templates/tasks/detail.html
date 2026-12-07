@@ -50,6 +50,36 @@
             </label>
         </div>
 
+        <div class="field-grid">
+            <label class="field">
+                <span>Repeat</span>
+                <select name="recurrence_frequency" class="meta-input">
+                    <option value="none"{% if task.recurrence_frequency == "none" %} selected{% endif %}>Does not repeat</option>
+                    <option value="daily"{% if task.recurrence_frequency == "daily" %} selected{% endif %}>Daily</option>
+                    <option value="weekly"{% if task.recurrence_frequency == "weekly" %} selected{% endif %}>Weekly</option>
+                    <option value="monthly"{% if task.recurrence_frequency == "monthly" %} selected{% endif %}>Monthly</option>
+                    <option value="custom_days"{% if task.recurrence_frequency == "custom_days" %} selected{% endif %}>Every N days</option>
+                    <option value="custom_weeks"{% if task.recurrence_frequency == "custom_weeks" %} selected{% endif %}>Every N weeks</option>
+                    <option value="custom_months"{% if task.recurrence_frequency == "custom_months" %} selected{% endif %}>Every N months</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Interval</span>
+                <input type="number" name="recurrence_interval" min="1" max="365" value="{{ task.recurrence_interval }}">
+            </label>
+        </div>
+
+        <div class="field-grid">
+            <label class="field">
+                <span>Weekdays (optional)</span>
+                <input type="text" name="recurrence_weekdays" value="{{ task.recurrence_weekdays }}" placeholder="mon,wed,fri">
+            </label>
+            <label class="field">
+                <span>Repeat until</span>
+                <input type="date" name="recurrence_end_date" value="{{ task.recurrence_end_date }}">
+            </label>
+        </div>
+
         <label class="field">
             <span>Tags (comma-separated)</span>
             <input type="text" name="tags_csv" value="{{ task.tags_csv }}" placeholder="rust, homelab, urgent">
