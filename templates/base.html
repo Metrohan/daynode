@@ -17,7 +17,7 @@
     <div class="app-shell">
         <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
             <div class="sidebar-header">
-                <a href="/today" class="brand">
+                <a href="/" class="brand">
                     <span class="brand-mark" aria-hidden="true">D</span>
                     <span class="brand-name">Daynode</span>
                 </a>
@@ -25,6 +25,7 @@
             </div>
 
             <nav class="nav-list">
+                <a href="/" class="nav-item{% if active_nav == "home" %} active{% endif %}">Home</a>
                 <a href="/today" class="nav-item{% if active_nav == "today" %} active{% endif %}">Today</a>
                 <a href="/inbox" class="nav-item{% if active_nav == "inbox" %} active{% endif %}">Inbox</a>
                 <a href="/upcoming" class="nav-item{% if active_nav == "upcoming" %} active{% endif %}">Upcoming</a>
@@ -85,8 +86,8 @@
     </div>
 
     <nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+        <a href="/" class="bottom-nav-item{% if active_nav == "home" %} active{% endif %}">Home</a>
         <a href="/today" class="bottom-nav-item{% if active_nav == "today" %} active{% endif %}">Today</a>
-        <a href="/inbox" class="bottom-nav-item{% if active_nav == "inbox" %} active{% endif %}">Inbox</a>
         <a href="/notes" class="bottom-nav-item{% if active_nav == "notes" %} active{% endif %}">Notes</a>
         <a href="/projects" class="bottom-nav-item{% if active_nav == "projects" %} active{% endif %}">Projects</a>
     </nav>

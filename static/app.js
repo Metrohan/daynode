@@ -152,3 +152,11 @@ if ("serviceWorker" in navigator) {
         navigator.serviceWorker.register("/sw.js").catch(() => {});
     });
 }
+
+// CSP-safe auto-submit for inline priority / project assignment selects.
+document.addEventListener("change", (evt) => {
+    const el = evt.target;
+    if (el && el.matches('[data-autosubmit="true"]') && el.form) {
+        el.form.submit();
+    }
+});

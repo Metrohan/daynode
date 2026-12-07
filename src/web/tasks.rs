@@ -7,6 +7,7 @@ use serde::Deserialize;
 use crate::app::AppState;
 use crate::auth::csrf::{extract_header_csrf, verify_csrf};
 use crate::auth::AuthUser;
+use crate::domain::note::{list_notes, NoteCard, NoteFilter};
 use crate::domain::project::{get_project, list_projects, Project};
 use crate::domain::recurrence::RecurrenceInput;
 use crate::domain::task::{
@@ -35,6 +36,8 @@ struct TaskListTemplate {
     theme: String,
     timezone: String,
     sidebar_projects: Vec<Project>,
+    current_project: Option<Project>,
+    project_notes: Vec<NoteCard>,
     tasks: Vec<TaskListItem>,
     sort: String,
     filter_priority: String,
@@ -291,6 +294,23 @@ async fn render_task_view(
 
     let sidebar_projects = list_projects(&state.pool, user.id, false).await?;
     let tasks = list_tasks(&state.pool, user.id, view, &today, sort, &filter).await?;
+    let (current_project, project_notes) = match view {
+        TaskView::Project(pid) => {
+            let proj = get_project(&state.pool, user.id, pid).await?;
+            let notes = list_notes(
+                &state.pool,
+                user.id,
+                &NoteFilter {
+                    archived: false,
+                    project_id: Some(pid),
+                    ..Default::default()
+                },
+            )
+            .await?;
+            (proj, notes)
+        }
+        _ => (None, Vec::new()),
+    };
 
     Ok(HtmlTemplate(TaskListTemplate {
         active_nav,
@@ -306,6 +326,8 @@ async fn render_task_view(
         theme: user.theme,
         timezone: user.timezone,
         sidebar_projects,
+        current_project,
+        project_notes,
         tasks,
         sort: sort.as_str().to_string(),
         filter_priority: query.priority.unwrap_or_default(),

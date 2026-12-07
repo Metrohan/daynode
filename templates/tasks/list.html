@@ -4,6 +4,71 @@
 {% block heading %}{{ page_title }}{% endblock %}
 
 {% block content %}
+{% match current_project %}
+{% when Some with (proj) %}
+<section class="project-hub-header" style="border-left: 4px solid {{ proj.color }}">
+    <div class="project-hub-top">
+        <div>
+            <div class="project-title-link">
+                <strong>{{ proj.name }}</strong>
+                <span class="priority-badge priority-badge-{{ proj.priority }}">{{ proj.priority_label() }}</span>
+            </div>
+            {% if !proj.description.is_empty() %}
+            <p class="project-desc">{{ proj.description }}</p>
+            {% endif %}
+        </div>
+        <form method="post" action="/projects/{{ proj.id }}/priority" class="inline-assign-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="return_to" value="/projects/{{ proj.id }}">
+            <label class="muted-text">Priority:</label>
+            <select name="priority" aria-label="Project priority" class="mini-select" data-autosubmit="true">
+                <option value="3"{% if proj.priority == 3 %} selected{% endif %}>Focus</option>
+                <option value="2"{% if proj.priority == 2 %} selected{% endif %}>High</option>
+                <option value="1"{% if proj.priority == 1 %} selected{% endif %}>Normal</option>
+                <option value="0"{% if proj.priority == 0 %} selected{% endif %}>Low</option>
+            </select>
+        </form>
+    </div>
+
+    <div class="project-notes-panel">
+        <div class="section-head">
+            <h3>Project Notes ({{ project_notes.len() }})</h3>
+            <a href="/notes?project_id={{ proj.id }}" class="btn-link">Open in Notes &rarr;</a>
+        </div>
+
+        <form method="post" action="/notes" class="project-quick-note-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="project_id" value="{{ proj.id }}">
+            <input type="hidden" name="return_to" value="/projects/{{ proj.id }}">
+            <input type="text" name="title" placeholder="Add a quick note to {{ proj.name }}…" required maxlength="200" class="meta-input toolbar-search">
+            <input type="text" name="content_md" placeholder="Optional note snippet…" class="meta-input toolbar-search">
+            <button type="submit" class="btn-secondary">Add Note</button>
+        </form>
+
+        {% if !project_notes.is_empty() %}
+        <div class="airy-note-grid">
+            {% for note in project_notes %}
+            <a href="/notes/{{ note.id }}" class="airy-note-card{% if note.is_pinned %} pinned{% endif %}">
+                <div class="note-card-header">
+                    <h3>{{ note.title }}</h3>
+                    {% if note.is_pinned %}
+                    <span class="meta-badge badge-pin">Pinned</span>
+                    {% endif %}
+                </div>
+                {% if !note.excerpt.is_empty() %}
+                <p class="airy-note-excerpt">{{ note.excerpt }}</p>
+                {% endif %}
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted-text">No notes assigned to this project yet. Add one above or move a Quick Note here from Home.</p>
+        {% endif %}
+    </div>
+</section>
+{% when None %}
+{% endmatch %}
+
 <div class="workspace-split">
     <div class="workspace-primary">
         {% if !is_completed_view %}

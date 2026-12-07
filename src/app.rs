@@ -16,6 +16,7 @@ use crate::auth::handlers as auth_handlers;
 use crate::auth::rate_limit::LoginRateLimiter;
 use crate::config::Config;
 use crate::web;
+use crate::web::home as home_handlers;
 use crate::web::notes as note_handlers;
 use crate::web::projects as project_handlers;
 use crate::web::search as search_handlers;
@@ -61,8 +62,8 @@ pub fn build_router(state: AppState) -> Router {
             get(auth_handlers::login_page).post(auth_handlers::login_submit),
         )
         .route("/logout", post(auth_handlers::logout_submit))
-        // Task views
-        .route("/", get(web::root_redirect))
+        // Home Dashboard & Task views
+        .route("/", get(home_handlers::home_page))
         .route("/today", get(task_handlers::today_view))
         .route("/inbox", get(task_handlers::inbox_view))
         .route("/upcoming", get(task_handlers::upcoming_view))
@@ -87,6 +88,10 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/projects/{id}", get(task_handlers::project_tasks_view))
         .route(
+            "/projects/{id}/priority",
+            post(project_handlers::project_set_priority),
+        )
+        .route(
             "/projects/{id}/update",
             post(project_handlers::project_update),
         )
@@ -106,6 +111,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/notes/{id}", get(note_handlers::note_editor))
         .route("/notes/{id}/save", post(note_handlers::note_save))
         .route("/notes/{id}/pin", post(note_handlers::note_toggle_pin))
+        .route(
+            "/notes/{id}/assign-project",
+            post(note_handlers::note_assign_project),
+        )
         .route(
             "/notes/{id}/archive",
             post(note_handlers::note_toggle_archive),

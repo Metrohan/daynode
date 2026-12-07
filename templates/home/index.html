@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+{% block heading %}Home{% endblock %}
+
+{% block content %}
+<div class="home-layout">
+    <section class="home-capture-card">
+        <div class="section-head">
+            <h2>Quick Note</h2>
+            <span class="muted-text">Capture now, route to a project anytime</span>
+        </div>
+        <form method="post" action="/notes" class="stack-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="return_to" value="/">
+            <div class="quick-add-row">
+                <input type="text"
+                       name="title"
+                       placeholder="What's on your mind? (Note title)"
+                       required
+                       maxlength="200"
+                       autocomplete="off"
+                       class="quick-input">
+                <select name="project_id" aria-label="Assign to project" class="meta-input">
+                    <option value="">Quick Note (Unassigned)</option>
+                    {% for proj in sidebar_projects %}
+                    <option value="{{ proj.id }}">{{ proj.name }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn-primary">Save Note</button>
+            </div>
+            <textarea name="content_md"
+                      rows="2"
+                      placeholder="Optional details, links, or checklist (- [ ] item)…"
+                      class="quick-note-body"></textarea>
+        </form>
+    </section>
+
+    <section class="home-section">
+        <div class="section-head">
+            <h2>Projects by Priority</h2>
+            <a href="/projects" class="btn-secondary">Manage Projects</a>
+        </div>
+        {% if sidebar_projects.is_empty() %}
+        <div class="empty-state">
+            <h2>No projects yet</h2>
+            <p>Create projects in <a href="/projects" class="inline-link">Projects</a> and rank them by priority.</p>
+        </div>
+        {% else %}
+        <div class="project-cards-grid">
+            {% for proj in sidebar_projects %}
+            <a href="/projects/{{ proj.id }}" class="home-project-card" style="border-top: 3px solid {{ proj.color }}">
+                <div class="home-project-top">
+                    <span class="home-project-name">{{ proj.name }}</span>
+                    <span class="priority-badge priority-badge-{{ proj.priority }}">{{ proj.priority_label() }}</span>
+                </div>
+                {% if !proj.description.is_empty() %}
+                <p class="home-project-desc">{{ proj.description }}</p>
+                {% endif %}
+                <div class="home-project-stats">
+                    <span>{{ proj.open_task_count }} tasks</span>
+                    <span>&middot;</span>
+                    <span>{{ proj.note_count }} notes</span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+
+    <div class="home-columns">
+        <section class="home-section home-notes-col">
+            <div class="section-head">
+                <h2>Notes</h2>
+                <div class="section-links">
+                    {% if !quick_notes.is_empty() %}
+                    <a href="/notes?unassigned=1" class="meta-badge">{{ quick_notes.len() }} unassigned</a>
+                    {% endif %}
+                    <a href="/notes" class="btn-secondary">All Notes</a>
+                </div>
+            </div>
+
+            {% if recent_notes.is_empty() %}
+            <div class="empty-state">
+                <h2>No notes yet</h2>
+                <p>Use Quick Note above to jot down an idea — you can move it into any project in one click.</p>
+            </div>
+            {% else %}
+            <div class="airy-note-grid">
+                {% for note in recent_notes %}
+                <article class="airy-note-card{% if note.is_pinned %} pinned{% endif %}">
+                    <a href="/notes/{{ note.id }}" class="airy-note-link">
+                        <div class="note-card-header">
+                            <h3>{{ note.title }}</h3>
+                            {% if note.is_pinned %}
+                            <span class="meta-badge badge-pin">Pinned</span>
+                            {% endif %}
+                        </div>
+                        {% if !note.excerpt.is_empty() %}
+                        <p class="airy-note-excerpt">{{ note.excerpt }}</p>
+                        {% endif %}
+                    </a>
+                    <div class="airy-note-footer">
+                        <div class="note-card-footer">
+                            {% match note.project_name %}
+                                {% when Some with (pname) %}
+                                    <a href="/projects/{{ note.project_id.unwrap_or(0) }}" class="meta-badge">
+                                        <span class="project-dot-sm" style="background: {% match note.project_color %}{% when Some with (c) %}{{ c }}{% when None %}#64748b{% endmatch %}"></span>
+                                        {{ pname }}
+                                    </a>
+                                {% when None %}
+                                    <span class="meta-badge badge-unassigned">Quick Note</span>
+                            {% endmatch %}
+                            {% for tag in note.tags %}
+                            <span class="meta-badge">#{{ tag }}</span>
+                            {% endfor %}
+                        </div>
+                        {% if !sidebar_projects.is_empty() %}
+                        <form method="post" action="/notes/{{ note.id }}/assign-project" class="inline-assign-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="return_to" value="/">
+                            <select name="project_id" aria-label="Move note to project" class="mini-select" data-autosubmit="true">
+                                <option value="">Unassigned</option>
+                                {% for proj in sidebar_projects %}
+                                <option value="{{ proj.id }}"{% if note.project_id.unwrap_or(0) == proj.id %} selected{% endif %}>{{ proj.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="home-section home-today-col">
+            <div class="section-head">
+                <h2>Today ({{ today_date }})</h2>
+                <a href="/today" class="btn-secondary">Open Today</a>
+            </div>
+            {% if today_tasks.is_empty() %}
+            <div class="empty-state">
+                <h2>Clear schedule</h2>
+                <p>No tasks due today. Check <a href="/inbox" class="inline-link">Inbox</a> or add one in Today.</p>
+            </div>
+            {% else %}
+            <div class="task-list">
+                {% for task in today_tasks %}
+                <a href="/today" class="task-row{% if task.is_overdue %} overdue{% endif %}">
+                    <span class="task-title">{{ task.title }}</span>
+                    {% match task.project_name %}
+                        {% when Some with (pname) %}
+                        <span class="meta-badge">{{ pname }}</span>
+                        {% when None %}
+                    {% endmatch %}
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

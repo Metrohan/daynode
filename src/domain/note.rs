@@ -52,6 +52,7 @@ pub struct NoteDetail {
 #[derive(Debug, Default)]
 pub struct NoteFilter {
     pub archived: bool,
+    pub unassigned_only: bool,
     pub project_id: Option<i64>,
     pub tag: Option<String>,
     pub query: Option<String>,
@@ -82,7 +83,9 @@ pub async fn list_notes(
     qb.push(" AND n.is_archived = ");
     qb.push_bind(if filter.archived { 1 } else { 0 });
 
-    if let Some(pid) = filter.project_id {
+    if filter.unassigned_only {
+        qb.push(" AND n.project_id IS NULL");
+    } else if let Some(pid) = filter.project_id {
         qb.push(" AND n.project_id = ");
         qb.push_bind(pid);
     }
@@ -240,6 +243,29 @@ pub async fn update_note(
     sync_note_tags(pool, user_id, note_id, &tags).await?;
 
     Ok(now)
+}
+
+pub async fn assign_note_project(
+    pool: &SqlitePool,
+    user_id: i64,
+    note_id: i64,
+    project_id: Option<i64>,
+) -> Result<(), AppError> {
+    let verified = verify_project_opt(pool, user_id, project_id).await?;
+    let now = Utc::now().to_rfc3339();
+    let res =
+        sqlx::query("UPDATE notes SET project_id = ?, updated_at = ? WHERE id = ? AND user_id = ?")
+            .bind(verified)
+            .bind(&now)
+            .bind(note_id)
+            .bind(user_id)
+            .execute(pool)
+            .await?;
+
+    if res.rows_affected() == 0 {
+        return Err(AppError::NotFound);
+    }
+    Ok(())
 }
 
 pub async fn toggle_pin_note(

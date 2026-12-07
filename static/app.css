@@ -1175,3 +1175,283 @@ kbd {
     border: 1px solid var(--border);
     border-radius: 4px;
 }
+
+/* Phase 6: Airy Home Dashboard, Priority Badges & Project Hub */
+.home-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+}
+
+.home-capture-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.quick-note-body {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9rem;
+    resize: vertical;
+}
+
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.section-head h2,
+.section-head h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.section-links {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.inline-link {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+.project-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.9rem;
+}
+
+.home-project-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    transition: border-color 0.12s ease;
+}
+
+.home-project-card:hover {
+    border-color: var(--accent);
+}
+
+.home-project-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.home-project-name {
+    font-weight: 600;
+    font-size: 0.98rem;
+}
+
+.home-project-desc {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+}
+
+.home-project-stats {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: auto;
+}
+
+.priority-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.14rem 0.48rem;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+}
+
+.priority-badge-3 {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+.priority-badge-2 {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.priority-badge-1 {
+    background: var(--surface-subtle);
+    color: var(--text-muted);
+}
+
+.priority-badge-0 {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+}
+
+.home-columns {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.airy-note-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 0.95rem;
+}
+
+.airy-note-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.05rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.airy-note-card:hover {
+    border-color: var(--accent);
+}
+
+.airy-note-card.pinned {
+    border-left: 3px solid var(--accent);
+}
+
+.airy-note-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+
+.airy-note-excerpt {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+}
+
+.airy-note-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border);
+}
+
+.badge-unassigned {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+html[data-theme="dark"] .badge-unassigned {
+    background: #3b2f13;
+    color: #fbbf24;
+}
+
+.inline-assign-form {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.mini-select {
+    padding: 0.25rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+
+.view-tabs {
+    display: flex;
+    gap: 0.4rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.5rem;
+}
+
+.view-tab {
+    padding: 0.4rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.view-tab:hover {
+    background: var(--surface-subtle);
+    color: var(--text);
+}
+
+.view-tab.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* Project Hub */
+.project-hub-header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.15rem 1.25rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.project-hub-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.project-notes-panel {
+    border-top: 1px solid var(--border);
+    padding-top: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.project-quick-note-form {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 960px) {
+    .home-columns {
+        grid-template-columns: 1fr;
+    }
+}

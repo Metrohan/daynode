@@ -10,9 +10,9 @@ use crate::auth::csrf::{extract_header_csrf, verify_csrf};
 use crate::auth::AuthUser;
 use crate::domain::markdown::render_safe_markdown;
 use crate::domain::note::{
-    convert_note_to_task, create_note, delete_note, export_note_markdown, get_note_detail,
-    link_task_note, list_notes, toggle_archive_note, toggle_pin_note, unlink_task_note,
-    update_note, NoteCard, NoteDetail, NoteFilter, NoteSaveInput,
+    assign_note_project, convert_note_to_task, create_note, delete_note, export_note_markdown,
+    get_note_detail, link_task_note, list_notes, toggle_archive_note, toggle_pin_note,
+    unlink_task_note, update_note, NoteCard, NoteDetail, NoteFilter, NoteSaveInput,
 };
 use crate::domain::project::{list_projects, Project};
 use crate::domain::tag::{list_tags, Tag};
@@ -34,6 +34,7 @@ struct NotesIndexTemplate {
     notes: Vec<NoteCard>,
     tags: Vec<Tag>,
     show_archived: bool,
+    show_unassigned: bool,
     filter_project_id: String,
     filter_tag: String,
     filter_query: String,
@@ -63,6 +64,7 @@ struct NotePreviewPartialTemplate {
 #[derive(Deserialize, Default)]
 pub struct NotesQuery {
     pub archived: Option<String>,
+    pub unassigned: Option<String>,
     pub project_id: Option<String>,
     pub tag: Option<String>,
     pub q: Option<String>,
@@ -77,6 +79,14 @@ pub struct CreateNoteForm {
     pub project_id: Option<String>,
     #[serde(default)]
     pub tags_csv: String,
+    pub return_to: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct AssignNoteProjectForm {
+    pub csrf_token: Option<String>,
+    pub project_id: Option<String>,
+    pub return_to: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -112,6 +122,12 @@ pub async fn notes_index(
         .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
         .unwrap_or(false);
 
+    let show_unassigned = query
+        .unassigned
+        .as_deref()
+        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .unwrap_or(false);
+
     let filter_project = query
         .project_id
         .as_deref()
@@ -121,6 +137,7 @@ pub async fn notes_index(
 
     let filter = NoteFilter {
         archived: show_archived,
+        unassigned_only: show_unassigned,
         project_id: filter_project,
         tag: query.tag.clone(),
         query: query.q.clone(),
@@ -134,6 +151,8 @@ pub async fn notes_index(
         active_nav: "notes",
         page_title: if show_archived {
             "Archived Notes"
+        } else if show_unassigned {
+            "Quick Notes (Unassigned)"
         } else {
             "Notes"
         },
@@ -145,6 +164,7 @@ pub async fn notes_index(
         notes,
         tags,
         show_archived,
+        show_unassigned,
         filter_project_id: query.project_id.unwrap_or_default(),
         filter_tag: query.tag.unwrap_or_default(),
         filter_query: query.q.unwrap_or_default(),
@@ -180,7 +200,42 @@ pub async fn note_create(
     )
     .await?;
 
+    if let Some(ret) = form
+        .return_to
+        .as_deref()
+        .map(str::trim)
+        .filter(|p| p.starts_with('/') && !p.starts_with("//"))
+    {
+        return Ok(Redirect::to(ret).into_response());
+    }
+
     Ok(Redirect::to(&format!("/notes/{note_id}")).into_response())
+}
+
+pub async fn note_assign_project(
+    State(state): State<AppState>,
+    user: AuthUser,
+    headers: HeaderMap,
+    Path(note_id): Path<i64>,
+    Form(form): Form<AssignNoteProjectForm>,
+) -> Result<Response, AppError> {
+    let provided = extract_header_csrf(&headers).or(form.csrf_token.as_deref());
+    verify_csrf(&user.csrf_token, provided)?;
+
+    let project_id = form
+        .project_id
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .and_then(|s| s.parse::<i64>().ok());
+
+    assign_note_project(&state.pool, user.id, note_id, project_id).await?;
+
+    let target = match form.return_to.as_deref().map(str::trim) {
+        Some(p) if p.starts_with('/') && !p.starts_with("//") => p,
+        _ => "/notes",
+    };
+    Ok(Redirect::to(target).into_response())
 }
 
 pub async fn note_editor(

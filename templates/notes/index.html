@@ -5,6 +5,12 @@
 
 {% block content %}
 <div class="notes-layout">
+    <div class="view-tabs">
+        <a href="/notes" class="view-tab{% if !show_archived && !show_unassigned %} active{% endif %}">All Active</a>
+        <a href="/notes?unassigned=1" class="view-tab{% if show_unassigned %} active{% endif %}">Quick Notes (Unassigned)</a>
+        <a href="/notes?archived=1" class="view-tab{% if show_archived %} active{% endif %}">Archived</a>
+    </div>
+
     <form method="post" action="/notes" class="quick-add-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="quick-add-row">
@@ -19,7 +25,7 @@
         </div>
         <div class="quick-add-meta">
             <select name="project_id" aria-label="Project" class="meta-input">
-                <option value="">No project</option>
+                <option value="">Quick Note (Unassigned)</option>
                 {% for proj in sidebar_projects %}
                 <option value="{{ proj.id }}">{{ proj.name }}</option>
                 {% endfor %}
@@ -29,6 +35,8 @@
     </form>
 
     <form method="get" action="/notes" class="toolbar">
+        {% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}
+        {% if show_unassigned %}<input type="hidden" name="unassigned" value="1">{% endif %}
         <input type="search" name="q" value="{{ filter_query }}" placeholder="Search notes (FTS5)…" class="meta-input toolbar-search">
         <select name="project_id" aria-label="Filter by project" class="meta-input">
             <option value="">All projects</option>
@@ -42,47 +50,58 @@
             <option value="{{ tag.name }}"{% if filter_tag == tag.name %} selected{% endif %}>#{{ tag.name }}</option>
             {% endfor %}
         </select>
-        {% if show_archived %}
-        <input type="hidden" name="archived" value="1">
-        <a href="/notes" class="btn-secondary">Active Notes</a>
-        {% else %}
-        <a href="/notes?archived=1" class="btn-secondary">Archive</a>
-        {% endif %}
         <button type="submit" class="btn-secondary">Filter</button>
     </form>
 
     {% if notes.is_empty() %}
     <div class="empty-state">
-        <h2>{% if show_archived %}No archived notes{% else %}No notes yet{% endif %}</h2>
-        <p>{% if show_archived %}Archived notes appear here and can be restored at any time.{% else %}Create your first Markdown note above to capture ideas, checklists, or code snippets.{% endif %}</p>
+        <h2>{% if show_archived %}No archived notes{% else if show_unassigned %}No unassigned quick notes{% else %}No notes yet{% endif %}</h2>
+        <p>{% if show_archived %}Archived notes appear here and can be restored anytime.{% else if show_unassigned %}Every note is organized into a project.{% else %}Create a Markdown note above to capture ideas, checklists, or code snippets.{% endif %}</p>
     </div>
     {% else %}
-    <div class="note-grid">
+    <div class="airy-note-grid">
         {% for note in notes %}
-        <a href="/notes/{{ note.id }}" class="note-card{% if note.is_pinned %} pinned{% endif %}">
-            <div class="note-card-header">
-                <h3>{{ note.title }}</h3>
-                {% if note.is_pinned %}
-                <span class="meta-badge badge-pin">Pinned</span>
+        <article class="airy-note-card{% if note.is_pinned %} pinned{% endif %}">
+            <a href="/notes/{{ note.id }}" class="airy-note-link">
+                <div class="note-card-header">
+                    <h3>{{ note.title }}</h3>
+                    {% if note.is_pinned %}
+                    <span class="meta-badge badge-pin">Pinned</span>
+                    {% endif %}
+                </div>
+                {% if !note.excerpt.is_empty() %}
+                <p class="airy-note-excerpt">{{ note.excerpt }}</p>
+                {% endif %}
+            </a>
+            <div class="airy-note-footer">
+                <div class="note-card-footer">
+                    {% match note.project_name %}
+                        {% when Some with (pname) %}
+                            <a href="/projects/{{ note.project_id.unwrap_or(0) }}" class="meta-badge">
+                                <span class="project-dot-sm" style="background: {% match note.project_color %}{% when Some with (c) %}{{ c }}{% when None %}#64748b{% endmatch %}"></span>
+                                {{ pname }}
+                            </a>
+                        {% when None %}
+                            <span class="meta-badge badge-unassigned">Quick Note</span>
+                    {% endmatch %}
+                    {% for tag in note.tags %}
+                    <span class="meta-badge">#{{ tag }}</span>
+                    {% endfor %}
+                </div>
+                {% if !sidebar_projects.is_empty() %}
+                <form method="post" action="/notes/{{ note.id }}/assign-project" class="inline-assign-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="return_to" value="/notes">
+                    <select name="project_id" aria-label="Move note to project" class="mini-select" data-autosubmit="true">
+                        <option value="">Unassigned</option>
+                        {% for proj in sidebar_projects %}
+                        <option value="{{ proj.id }}"{% if note.project_id.unwrap_or(0) == proj.id %} selected{% endif %}>{{ proj.name }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
                 {% endif %}
             </div>
-            {% if !note.excerpt.is_empty() %}
-            <p class="note-excerpt">{{ note.excerpt }}</p>
-            {% endif %}
-            <div class="note-card-footer">
-                {% match note.project_name %}
-                    {% when Some with (pname) %}
-                        <span class="meta-badge">
-                            <span class="project-dot-sm" style="background: {% match note.project_color %}{% when Some with (c) %}{{ c }}{% when None %}#64748b{% endmatch %}"></span>
-                            {{ pname }}
-                        </span>
-                    {% when None %}
-                {% endmatch %}
-                {% for tag in note.tags %}
-                <span class="meta-badge">#{{ tag }}</span>
-                {% endfor %}
-            </div>
-        </a>
+        </article>
         {% endfor %}
     </div>
     {% endif %}
