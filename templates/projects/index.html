@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block heading %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="projects-layout">
+    <form method="post" action="/projects" class="project-create-card">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <h2>New Project</h2>
+        <div class="project-form-row">
+            <input type="text" name="name" placeholder="Project name (e.g. Homelab, Research, Work)" required maxlength="80" class="quick-input">
+            <input type="color" name="color" value="#2563eb" aria-label="Project color" class="color-input">
+            <button type="submit" class="btn-primary">Create</button>
+        </div>
+        <input type="text" name="description" placeholder="Optional short description" maxlength="240" class="meta-input">
+    </form>
+
+    {% if projects.is_empty() %}
+    <div class="empty-state">
+        <h2>No projects yet</h2>
+        <p>Create custom projects above to organize your tasks and notes.</p>
+    </div>
+    {% else %}
+    <div class="project-list">
+        {% for proj in projects %}
+        <div class="project-card{% if proj.is_archived %} archived{% endif %}">
+            <div class="project-card-main">
+                <a href="/projects/{{ proj.id }}" class="project-title-link">
+                    <span class="project-dot" style="background: {{ proj.color }}"></span>
+                    <strong>{{ proj.name }}</strong>
+                    {% if proj.is_archived %}
+                    <span class="meta-badge">Archived</span>
+                    {% endif %}
+                </a>
+                {% if !proj.description.is_empty() %}
+                <p class="project-desc">{{ proj.description }}</p>
+                {% endif %}
+                <span class="meta-badge">{{ proj.open_task_count }} open tasks</span>
+            </div>
+            <div class="project-card-actions">
+                <form method="post" action="/projects/{{ proj.id }}/archive">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn-secondary">
+                        {% if proj.is_archived %}Restore{% else %}Archive{% endif %}
+                    </button>
+                </form>
+                <form method="post" action="/projects/{{ proj.id }}/delete">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn-danger">Delete</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

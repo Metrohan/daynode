@@ -1,0 +1,121 @@
+<div class="detail-card">
+    <div class="detail-header">
+        <h2>Task Details</h2>
+        <button type="button" class="icon-btn" data-close-detail="true" aria-label="Close detail panel">&times;</button>
+    </div>
+
+    <form method="post"
+          action="/tasks/{{ task.id }}/update"
+          hx-post="/tasks/{{ task.id }}/update"
+          hx-target="#detail-panel"
+          hx-swap="innerHTML"
+          class="stack-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="return_to" value="{{ return_to }}">
+
+        <label class="field">
+            <span>Title</span>
+            <input type="text" name="title" value="{{ task.title }}" required maxlength="240">
+        </label>
+
+        <div class="field-grid">
+            <label class="field">
+                <span>Due date</span>
+                <input type="date" name="due_date" value="{% match task.due_date %}{% when Some with (d) %}{{ d }}{% when None %}{% endmatch %}">
+            </label>
+            <label class="field">
+                <span>Due time</span>
+                <input type="time" name="due_time" value="{% match task.due_time %}{% when Some with (t) %}{{ t }}{% when None %}{% endmatch %}">
+            </label>
+        </div>
+
+        <div class="field-grid">
+            <label class="field">
+                <span>Priority</span>
+                <select name="priority" class="meta-input">
+                    <option value="0"{% if task.priority == 0 %} selected{% endif %}>None</option>
+                    <option value="1"{% if task.priority == 1 %} selected{% endif %}>Low</option>
+                    <option value="2"{% if task.priority == 2 %} selected{% endif %}>Medium</option>
+                    <option value="3"{% if task.priority == 3 %} selected{% endif %}>High</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Project</span>
+                <select name="project_id" class="meta-input">
+                    <option value="">Inbox</option>
+                    {% for proj in projects %}
+                    <option value="{{ proj.id }}"{% if task.project_id.unwrap_or(0) == proj.id %} selected{% endif %}>{{ proj.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+
+        <label class="field">
+            <span>Description (Markdown)</span>
+            <textarea name="description_md" rows="5" placeholder="Add notes, links, or checklists…">{{ task.description_md }}</textarea>
+        </label>
+
+        {% if !task.description_html.is_empty() %}
+        <div class="md-preview">
+            <div class="md-preview-label">Preview</div>
+            <div class="md-body">{{ task.description_html|safe }}</div>
+        </div>
+        {% endif %}
+
+        <div class="detail-actions">
+            <button type="submit" class="btn-primary">Save</button>
+        </div>
+    </form>
+
+    <div class="subtasks-section">
+        <h3>Subtasks</h3>
+        <div class="subtask-list">
+            {% for sub in task.subtasks %}
+            <div class="subtask-row{% if sub.is_completed %} completed{% endif %}">
+                <button type="button"
+                        class="subtask-check"
+                        hx-post="/subtasks/{{ sub.id }}/toggle"
+                        hx-vals='{"return_to": "{{ return_to }}"}'
+                        hx-target="#detail-panel"
+                        hx-swap="innerHTML"
+                        aria-label="Toggle subtask {{ sub.title }}">
+                    {% if sub.is_completed %}&#10003;{% endif %}
+                </button>
+                <span class="subtask-title">{{ sub.title }}</span>
+                <button type="button"
+                        class="icon-btn"
+                        hx-post="/subtasks/{{ sub.id }}/delete"
+                        hx-vals='{"return_to": "{{ return_to }}"}'
+                        hx-target="#detail-panel"
+                        hx-swap="innerHTML"
+                        aria-label="Delete subtask">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+
+        <form method="post"
+              action="/tasks/{{ task.id }}/subtasks"
+              hx-post="/tasks/{{ task.id }}/subtasks"
+              hx-target="#detail-panel"
+              hx-swap="innerHTML"
+              class="subtask-add-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="return_to" value="{{ return_to }}">
+            <input type="text" name="title" placeholder="Add subtask…" required maxlength="240" class="meta-input">
+            <button type="submit" class="btn-secondary">Add</button>
+        </form>
+    </div>
+
+    <div class="detail-footer">
+        <form method="post"
+              action="/tasks/{{ task.id }}/delete"
+              hx-post="/tasks/{{ task.id }}/delete"
+              hx-target="#task-row-{{ task.id }}"
+              hx-swap="outerHTML"
+              data-close-on-submit="true">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="return_to" value="{{ return_to }}">
+            <button type="submit" class="btn-danger">Delete task</button>
+        </form>
+    </div>
+</div>

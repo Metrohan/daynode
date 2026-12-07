@@ -7,6 +7,56 @@
         }
     });
 
+    // Clear quick-add input and hide empty state after HTMX task creation.
+    document.addEventListener("htmx:afterRequest", (evt) => {
+        const form = evt.detail.elt;
+        if (form && form.matches('[data-quick-add="true"]') && evt.detail.successful) {
+            const titleInput = form.querySelector('input[name="title"]');
+            if (titleInput) {
+                titleInput.value = "";
+                titleInput.focus();
+            }
+            const empty = document.getElementById("empty-state");
+            if (empty) empty.remove();
+        }
+        if (form && form.matches('[data-close-on-submit="true"]') && evt.detail.successful) {
+            const panel = document.getElementById("detail-panel");
+            if (panel) panel.innerHTML = "";
+        }
+    });
+
+    // Close detail panel via close button or Escape key.
+    document.addEventListener("click", (evt) => {
+        if (evt.target && evt.target.closest('[data-close-detail="true"]')) {
+            const panel = document.getElementById("detail-panel");
+            if (panel) panel.innerHTML = "";
+        }
+    });
+
+    document.addEventListener("keydown", (evt) => {
+        if (evt.key === "Escape") {
+            const panel = document.getElementById("detail-panel");
+            if (panel && panel.innerHTML.trim() !== "") {
+                panel.innerHTML = "";
+            }
+        }
+    });
+
+    // Bulk selection toolbar visibility.
+    const updateBulkBar = () => {
+        const bar = document.getElementById("bulk-bar");
+        const countEl = document.getElementById("bulk-count");
+        if (!bar || !countEl) return;
+        const checked = document.querySelectorAll(".bulk-select:checked").length;
+        bar.hidden = checked === 0;
+        countEl.textContent = `${checked} selected`;
+    };
+    document.addEventListener("change", (evt) => {
+        if (evt.target && evt.target.classList.contains("bulk-select")) {
+            updateBulkBar();
+        }
+    });
+
     // Mobile sidebar drawer controls.
     const sidebar = document.getElementById("sidebar");
     const backdrop = document.getElementById("sidebar-backdrop");
@@ -23,7 +73,7 @@
     if (closeBtn) closeBtn.addEventListener("click", () => setSidebar(false));
     if (backdrop) backdrop.addEventListener("click", () => setSidebar(false));
 
-    // Client-side theme toggle (cycles system -> light -> dark).
+    // Client-side theme toggle (cycles system -> dark -> light).
     const html = document.documentElement;
     const saved = localStorage.getItem("daynode-theme");
     if (saved === "light" || saved === "dark" || saved === "system") {

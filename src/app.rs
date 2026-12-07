@@ -16,6 +16,8 @@ use crate::auth::handlers as auth_handlers;
 use crate::auth::rate_limit::LoginRateLimiter;
 use crate::config::Config;
 use crate::web;
+use crate::web::projects as project_handlers;
+use crate::web::tasks as task_handlers;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -53,16 +55,45 @@ pub fn build_router(state: AppState) -> Router {
             get(auth_handlers::login_page).post(auth_handlers::login_submit),
         )
         .route("/logout", post(auth_handlers::logout_submit))
-        // Authenticated workspace views
+        // Task views
         .route("/", get(web::root_redirect))
-        .route("/today", get(web::today_view))
-        .route("/inbox", get(web::inbox_view))
-        .route("/upcoming", get(web::upcoming_view))
-        .route("/overdue", get(web::overdue_view))
-        .route("/tasks", get(web::all_tasks_view))
-        .route("/completed", get(web::completed_view))
+        .route("/today", get(task_handlers::today_view))
+        .route("/inbox", get(task_handlers::inbox_view))
+        .route("/upcoming", get(task_handlers::upcoming_view))
+        .route("/overdue", get(task_handlers::overdue_view))
+        .route(
+            "/tasks",
+            get(task_handlers::all_tasks_view).post(task_handlers::task_create),
+        )
+        .route("/tasks/bulk", post(task_handlers::task_bulk_action))
+        .route("/tasks/{id}", get(task_handlers::task_detail_panel))
+        .route("/tasks/{id}/update", post(task_handlers::task_update))
+        .route("/tasks/{id}/toggle", post(task_handlers::task_toggle))
+        .route("/tasks/{id}/delete", post(task_handlers::task_delete))
+        .route("/tasks/{id}/subtasks", post(task_handlers::subtask_create))
+        .route("/subtasks/{id}/toggle", post(task_handlers::subtask_toggle))
+        .route("/subtasks/{id}/delete", post(task_handlers::subtask_delete))
+        .route("/completed", get(task_handlers::completed_view))
+        // Projects
+        .route(
+            "/projects",
+            get(project_handlers::projects_index).post(project_handlers::project_create),
+        )
+        .route("/projects/{id}", get(task_handlers::project_tasks_view))
+        .route(
+            "/projects/{id}/update",
+            post(project_handlers::project_update),
+        )
+        .route(
+            "/projects/{id}/archive",
+            post(project_handlers::project_toggle_archive),
+        )
+        .route(
+            "/projects/{id}/delete",
+            post(project_handlers::project_delete),
+        )
+        // Notes & Settings (Phase 3 & 4)
         .route("/notes", get(web::notes_view))
-        .route("/projects", get(web::projects_view))
         .route("/settings", get(web::settings_view))
         .with_state(state)
         .layer(middleware::from_fn(security_headers))

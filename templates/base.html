@@ -31,6 +31,20 @@
                 <a href="/notes" class="nav-item{% if active_nav == "notes" %} active{% endif %}">Notes</a>
                 <a href="/completed" class="nav-item{% if active_nav == "completed" %} active{% endif %}">Completed</a>
                 <a href="/projects" class="nav-item{% if active_nav == "projects" %} active{% endif %}">Projects</a>
+
+                {% if !sidebar_projects.is_empty() %}
+                <div class="nav-section-label">Your Projects</div>
+                {% for proj in sidebar_projects %}
+                <a href="/projects/{{ proj.id }}" class="nav-item nav-project{% if active_nav == format!("project-{}", proj.id) %} active{% endif %}">
+                    <span class="project-dot" style="background: {{ proj.color }}"></span>
+                    <span class="nav-project-name">{{ proj.name }}</span>
+                    {% if proj.open_task_count > 0 %}
+                    <span class="nav-count">{{ proj.open_task_count }}</span>
+                    {% endif %}
+                </a>
+                {% endfor %}
+                {% endif %}
+
                 <div class="nav-divider"></div>
                 <a href="/settings" class="nav-item{% if active_nav == "settings" %} active{% endif %}">Settings</a>
             </nav>
