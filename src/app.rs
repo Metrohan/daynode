@@ -5,7 +5,7 @@ use axum::extract::Request;
 use axum::http::HeaderValue;
 use axum::middleware::{self, Next};
 use axum::response::Response;
-use axum::routing::{get, post};
+use axum::routing::{get, patch, post};
 use axum::Router;
 use sqlx::SqlitePool;
 use tower_http::compression::CompressionLayer;
@@ -16,6 +16,7 @@ use crate::auth::handlers as auth_handlers;
 use crate::auth::rate_limit::LoginRateLimiter;
 use crate::config::Config;
 use crate::web;
+use crate::web::api as api_handlers;
 use crate::web::calendar as calendar_handlers;
 use crate::web::home as home_handlers;
 use crate::web::notes as note_handlers;
@@ -168,12 +169,43 @@ pub fn build_router(state: AppState) -> Router {
             "/calendar/connections/{id}/delete",
             post(calendar_handlers::connection_delete),
         )
-        // Settings, Backup & Portability
+        // Settings, API Tokens, Backup & Portability
         .route("/settings", get(settings_handlers::settings_page))
         .route(
             "/settings/preferences",
             post(settings_handlers::update_preferences),
         )
+        .route("/settings/tokens", post(settings_handlers::create_token))
+        .route(
+            "/settings/tokens/{id}/revoke",
+            post(settings_handlers::revoke_token),
+        )
+        // JSON REST API v1 (Bearer token auth for Claude, Codex, Antigravity & MetoOS)
+        .route("/api/v1/me", get(api_handlers::me))
+        .route(
+            "/api/v1/projects",
+            get(api_handlers::projects_list).post(api_handlers::projects_create),
+        )
+        .route("/api/v1/projects/{id}", patch(api_handlers::projects_patch))
+        .route(
+            "/api/v1/tasks",
+            get(api_handlers::tasks_list).post(api_handlers::tasks_create),
+        )
+        .route(
+            "/api/v1/tasks/{id}/toggle",
+            post(api_handlers::tasks_toggle),
+        )
+        .route(
+            "/api/v1/notes",
+            get(api_handlers::notes_list).post(api_handlers::notes_create),
+        )
+        .route("/api/v1/notes/{id}", patch(api_handlers::notes_patch))
+        .route("/api/v1/timeline", get(api_handlers::timeline_get))
+        .route(
+            "/api/v1/timeline/blocks",
+            post(api_handlers::timeline_create_block),
+        )
+        .route("/api/v1/search", get(api_handlers::search))
         .route(
             "/settings/backup/sqlite",
             get(settings_handlers::download_sqlite_backup),

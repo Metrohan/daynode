@@ -36,6 +36,46 @@
     </section>
 
     <section class="project-create-card">
+        <h2>API Tokens (Claude, Codex, Antigravity &amp; Second Brain)</h2>
+        <p class="muted-text">Create a personal Bearer token for <code>/api/v1/*</code> and <code>daynode_cli.py</code>. Tokens are stored hashed and shown only once.</p>
+
+        {% match new_token %}
+            {% when Some with (raw) %}
+                <div class="notice-banner" role="alert">
+                    <strong>New token (copy now):</strong> <code>{{ raw }}</code>
+                </div>
+            {% when None %}
+        {% endmatch %}
+
+        <form method="post" action="/settings/tokens" class="quick-add-meta">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="text" name="name" placeholder="Token name (e.g. MetoOS Agent)" required maxlength="64" class="meta-input toolbar-search">
+            <button type="submit" class="btn-primary">Create Token</button>
+        </form>
+
+        {% if !api_tokens.is_empty() %}
+        <div class="linked-list">
+            {% for tok in api_tokens %}
+            <div class="linked-item">
+                <div>
+                    <strong>{{ tok.name }}</strong>
+                    <span class="meta-badge">{{ tok.token_prefix }}…</span>
+                    {% match tok.last_used_at %}
+                        {% when Some with (ts) %}<span class="muted-text">Last used: {{ ts }}</span>
+                        {% when None %}<span class="muted-text">Never used</span>
+                    {% endmatch %}
+                </div>
+                <form method="post" action="/settings/tokens/{{ tok.id }}/revoke">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn-danger">Revoke</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="project-create-card">
         <h2>Backup &amp; Data Export</h2>
         <p class="muted-text">SQLite backups use online <code>VACUUM INTO</code> so WAL transactions remain consistent without stopping Daynode.</p>
         <div class="note-toolbar-actions">

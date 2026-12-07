@@ -10,6 +10,7 @@ use chrono_tz::Tz;
 use serde::Deserialize;
 
 use crate::app::AppState;
+use crate::auth::api_token::{create_api_token, list_api_tokens, revoke_api_token, ApiTokenInfo};
 use crate::auth::csrf::{extract_header_csrf, verify_csrf};
 use crate::auth::AuthUser;
 use crate::domain::portability::{
@@ -29,6 +30,8 @@ struct SettingsTemplate {
     theme: String,
     timezone: String,
     sidebar_projects: Vec<Project>,
+    api_tokens: Vec<ApiTokenInfo>,
+    new_token: Option<String>,
     notice: Option<String>,
 }
 
@@ -50,12 +53,24 @@ pub struct ImportWorkspaceForm {
     pub workspace_json: String,
 }
 
+#[derive(Deserialize)]
+pub struct CreateTokenForm {
+    pub csrf_token: Option<String>,
+    pub name: String,
+}
+
+#[derive(Deserialize)]
+pub struct CsrfOnlyForm {
+    pub csrf_token: Option<String>,
+}
+
 pub async fn settings_page(
     State(state): State<AppState>,
     user: AuthUser,
     Query(query): Query<SettingsQuery>,
 ) -> Result<Response, AppError> {
     let sidebar_projects = list_projects(&state.pool, user.id, false).await?;
+    let api_tokens = list_api_tokens(&state.pool, user.id).await?;
     Ok(HtmlTemplate(SettingsTemplate {
         active_nav: "settings",
         username: user.username,
@@ -63,9 +78,52 @@ pub async fn settings_page(
         theme: user.theme,
         timezone: user.timezone,
         sidebar_projects,
+        api_tokens,
+        new_token: None,
         notice: query.notice,
     })
     .into_response())
+}
+
+pub async fn create_token(
+    State(state): State<AppState>,
+    user: AuthUser,
+    headers: HeaderMap,
+    Form(form): Form<CreateTokenForm>,
+) -> Result<Response, AppError> {
+    let provided = extract_header_csrf(&headers).or(form.csrf_token.as_deref());
+    verify_csrf(&user.csrf_token, provided)?;
+
+    let (raw_token, _info) = create_api_token(&state.pool, user.id, &form.name).await?;
+    let sidebar_projects = list_projects(&state.pool, user.id, false).await?;
+    let api_tokens = list_api_tokens(&state.pool, user.id).await?;
+
+    Ok(HtmlTemplate(SettingsTemplate {
+        active_nav: "settings",
+        username: user.username,
+        csrf_token: user.csrf_token,
+        theme: user.theme,
+        timezone: user.timezone,
+        sidebar_projects,
+        api_tokens,
+        new_token: Some(raw_token),
+        notice: Some("API token created. Copy it now — it will not be shown again.".to_string()),
+    })
+    .into_response())
+}
+
+pub async fn revoke_token(
+    State(state): State<AppState>,
+    user: AuthUser,
+    headers: HeaderMap,
+    axum::extract::Path(token_id): axum::extract::Path<i64>,
+    Form(form): Form<CsrfOnlyForm>,
+) -> Result<Response, AppError> {
+    let provided = extract_header_csrf(&headers).or(form.csrf_token.as_deref());
+    verify_csrf(&user.csrf_token, provided)?;
+
+    revoke_api_token(&state.pool, user.id, token_id).await?;
+    Ok(Redirect::to("/settings?notice=API+token+revoked").into_response())
 }
 
 pub async fn update_preferences(
