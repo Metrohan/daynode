@@ -1,10 +1,10 @@
-const CACHE_NAME = "daynode-static-v2";
+const CACHE_NAME = "daynode-static-v10";
 const STATIC_ASSETS = [
-    "/static/app.css",
-    "/static/app.js",
-    "/static/highlight.js",
-    "/static/postit.js",
-    "/static/htmx.min.js",
+    "/static/app.css?v=10",
+    "/static/app.js?v=10",
+    "/static/highlight.js?v=10",
+    "/static/postit.js?v=10",
+    "/static/htmx.min.js?v=10",
     "/favicon.svg",
     "/manifest.json"
 ];
@@ -35,8 +35,8 @@ self.addEventListener("fetch", (event) => {
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return;
 
-    // Cache-first for immutable/static assets only; network-first for dynamic HTML/data.
-    if (STATIC_ASSETS.includes(url.pathname)) {
+    const fullPath = url.pathname + url.search;
+    if (STATIC_ASSETS.includes(fullPath)) {
         event.respondWith(
             caches.match(req).then((cached) => cached || fetch(req))
         );

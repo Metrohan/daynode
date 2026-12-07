@@ -5,6 +5,28 @@
 
 {% block content %}
 <div class="home-layout">
+    {% if !today_blocks.is_empty() %}
+    <section class="focus-strip" aria-label="Today's scheduled focus">
+        <span class="focus-strip-label">Today's Timeline</span>
+        <div class="focus-strip-items">
+            {% for block in today_blocks %}
+            <a href="/projects/{{ block.project_id }}" class="focus-chip" style="border-left: 3px solid {{ block.project_color }}">
+                <strong>{{ block.project_name }}</strong>
+                {% match block.start_time %}
+                    {% when Some with (st) %}
+                    <span class="tabular">{{ st }}{% match block.end_time %}{% when Some with (et) %}–{{ et }}{% when None %}{% endmatch %}</span>
+                    {% when None %}
+                {% endmatch %}
+                {% if !block.title.is_empty() %}
+                <span class="muted-text">&middot; {{ block.title }}</span>
+                {% endif %}
+            </a>
+            {% endfor %}
+        </div>
+        <a href="/timeline" class="btn-link">Timeline &rarr;</a>
+    </section>
+    {% endif %}
+
     <section class="postit-composer" data-postit-color="yellow">
         <div class="section-head">
             <h2>Quick Post-it</h2>
@@ -17,6 +39,7 @@
             <div class="quick-add-row">
                 <input type="text"
                        name="title"
+                       value="{{ prefill_title }}"
                        placeholder="Stick a quick note…"
                        required
                        maxlength="200"
@@ -34,7 +57,7 @@
                 <textarea name="content_md"
                           rows="1"
                           placeholder="Optional details, links, or checklist (- [ ] item)…"
-                          class="quick-note-body"></textarea>
+                          class="quick-note-body">{{ prefill_body }}</textarea>
                 <div class="swatch-row" role="group" aria-label="Post-it color">
                     <button type="button" class="swatch swatch-yellow active" data-postit-swatch="yellow" aria-label="Yellow"></button>
                     <button type="button" class="swatch swatch-mint" data-postit-swatch="mint" aria-label="Mint"></button>
@@ -112,6 +135,11 @@
                     <div class="postit-top">
                         <span class="postit-grip" title="Drag to reorder or drop onto a project">&#8942;&#8942;</span>
                         <div class="postit-nudge-group">
+                            <form method="post" action="/notes/{{ note.id }}/convert-to-task" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="return_to" value="/">
+                                <button type="submit" class="nudge-btn" title="Convert Post-it to task" aria-label="Convert to task">&#10003;</button>
+                            </form>
                             <button type="button" class="nudge-btn" data-postit-nudge="left" title="Slide left" aria-label="Slide left">&larr;</button>
                             <button type="button" class="nudge-btn" data-postit-nudge="right" title="Slide right" aria-label="Slide right">&rarr;</button>
                         </div>

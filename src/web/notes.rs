@@ -119,6 +119,7 @@ pub struct SaveNoteForm {
 #[derive(Deserialize)]
 pub struct CsrfOnlyForm {
     pub csrf_token: Option<String>,
+    pub return_to: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -426,6 +427,14 @@ pub async fn note_convert_to_task(
     verify_csrf(&user.csrf_token, provided)?;
 
     let _task_id = convert_note_to_task(&state.pool, user.id, note_id).await?;
+    if let Some(ret) = form
+        .return_to
+        .as_deref()
+        .map(str::trim)
+        .filter(|p| p.starts_with('/') && !p.starts_with("//"))
+    {
+        return Ok(Redirect::to(ret).into_response());
+    }
     Ok(Redirect::to(&format!("/notes/{note_id}")).into_response())
 }
 

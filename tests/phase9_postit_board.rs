@@ -223,3 +223,128 @@ async fn postit_colors_reorder_persistence_and_drag_drop_to_project() {
     .await;
     assert!(hub_html.contains("Postit Beta"));
 }
+
+#[tokio::test]
+async fn home_focus_strip_pwa_share_target_and_postit_convert_to_task() {
+    let (app, pool, cookie, csrf) = setup_authed_app().await;
+    let today = daynode::domain::time::today_str_in_tz("Europe/Istanbul");
+
+    // 1. Create project + timeline block for today -> appears in Home Focus Strip.
+    let _ = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/projects")
+                .header(COOKIE, &cookie)
+                .header("x-csrf-token", &csrf)
+                .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
+                .body(Body::from("name=GoSellerGo&priority=3"))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let project_id: i64 = sqlx::query_scalar("SELECT id FROM projects WHERE name = 'GoSellerGo'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+
+    let _ = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/timeline/blocks")
+                .header(COOKIE, &cookie)
+                .header("x-csrf-token", &csrf)
+                .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
+                .body(Body::from(format!(
+                    "project_id={project_id}&block_date={today}&start_time=09:30&end_time=12:00&title=Repricer+Sprint"
+                )))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    // 2. PWA share_target (/share) pre-fills Quick Post-it composer + renders Today's Focus Strip.
+    let share_resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/share?title=Shared+Link&url=https://example.com/post")
+                .header(COOKIE, &cookie)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(share_resp.status(), StatusCode::OK);
+    let share_html = body_string(share_resp).await;
+    assert!(share_html.contains("Today's Timeline"));
+    assert!(share_html.contains("Repricer Sprint"));
+    assert!(share_html.contains("Shared Link"));
+    assert!(share_html.contains("https://example.com/post"));
+
+    // 3. Convert Post-it to task from Home with return_to=/.
+    let _ = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/notes")
+                .header(COOKIE, &cookie)
+                .header("x-csrf-token", &csrf)
+                .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
+                .body(Body::from("title=Actionable+Postit&return_to=/"))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let note_id: i64 = sqlx::query_scalar("SELECT id FROM notes WHERE title = 'Actionable Postit'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+
+    let convert_resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/notes/{note_id}/convert-to-task"))
+                .header(COOKIE, &cookie)
+                .header("x-csrf-token", &csrf)
+                .header(CONTENT_TYPE, "application/x-www-form-urlencoded")
+                .body(Body::from("return_to=/"))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(convert_resp.status(), StatusCode::SEE_OTHER);
+    assert_eq!(
+        convert_resp
+            .headers()
+            .get(axum::http::header::LOCATION)
+            .unwrap(),
+        "/"
+    );
+
+    let created_tasks: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM tasks WHERE title = 'Actionable Postit'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(created_tasks, 1);
+
+    // 4. manifest.json declares share_target.
+    let manifest_resp = app
+        .oneshot(
+            Request::builder()
+                .uri("/manifest.json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let manifest = body_string(manifest_resp).await;
+    assert!(manifest.contains(r#""share_target""#));
+}

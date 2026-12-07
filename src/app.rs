@@ -66,8 +66,9 @@ pub fn build_router(state: AppState) -> Router {
             get(auth_handlers::login_page).post(auth_handlers::login_submit),
         )
         .route("/logout", post(auth_handlers::logout_submit))
-        // Home Dashboard & Task views
+        // Home Dashboard, PWA Share Target & Task views
         .route("/", get(home_handlers::home_page))
+        .route("/share", get(home_handlers::share_target))
         .route("/today", get(task_handlers::today_view))
         .route("/inbox", get(task_handlers::inbox_view))
         .route("/upcoming", get(task_handlers::upcoming_view))

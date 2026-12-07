@@ -2,11 +2,11 @@
   "name": "Daynode",
   "short_name": "Daynode",
   "description": "Lightweight self-hosted personal task and note workspace",
-  "start_url": "/today",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f8f9fa",
-  "theme_color": "#2563eb",
+  "background_color": "#f5f2eb",
+  "theme_color": "#1d4ed8",
   "icons": [
     {
       "src": "/favicon.svg",
@@ -14,5 +14,14 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

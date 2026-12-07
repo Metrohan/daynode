@@ -171,6 +171,42 @@ pub async fn get_week_timeline(
     })
 }
 
+pub async fn list_day_blocks(
+    pool: &SqlitePool,
+    user_id: i64,
+    date_str: &str,
+) -> Result<Vec<TimelineBlock>, AppError> {
+    let rows = sqlx::query(
+        "SELECT b.id, b.project_id, p.name AS project_name, p.color AS project_color,
+                b.block_date, b.start_time, b.end_time, b.title
+         FROM timeline_blocks b
+         INNER JOIN projects p ON p.id = b.project_id
+         WHERE b.user_id = ? AND b.block_date = ?
+         ORDER BY CASE WHEN b.start_time IS NULL THEN 1 ELSE 0 END,
+                  b.start_time ASC,
+                  b.id ASC",
+    )
+    .bind(user_id)
+    .bind(date_str)
+    .fetch_all(pool)
+    .await?;
+
+    let mut out = Vec::with_capacity(rows.len());
+    for row in rows {
+        out.push(TimelineBlock {
+            id: row.try_get("id")?,
+            project_id: row.try_get("project_id")?,
+            project_name: row.try_get("project_name")?,
+            project_color: row.try_get("project_color")?,
+            block_date: row.try_get("block_date")?,
+            start_time: row.try_get("start_time")?,
+            end_time: row.try_get("end_time")?,
+            title: row.try_get("title")?,
+        });
+    }
+    Ok(out)
+}
+
 pub async fn create_timeline_block(
     pool: &SqlitePool,
     user_id: i64,
