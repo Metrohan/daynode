@@ -26,22 +26,59 @@
             </div>
 
             <nav class="nav-list">
-                <a href="/" class="nav-item{% if active_nav == "home" %} active{% endif %}">Home</a>
-                <a href="/today" class="nav-item{% if active_nav == "today" %} active{% endif %}">Today</a>
-                <a href="/inbox" class="nav-item{% if active_nav == "inbox" %} active{% endif %}">Inbox</a>
-                <a href="/upcoming" class="nav-item{% if active_nav == "upcoming" %} active{% endif %}">Upcoming</a>
-                <a href="/overdue" class="nav-item{% if active_nav == "overdue" %} active{% endif %}">Overdue</a>
-                <a href="/tasks" class="nav-item{% if active_nav == "all" %} active{% endif %}">All Tasks</a>
+                <a href="/" class="nav-item{% if active_nav == "home" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+                    <span>Home</span>
+                </a>
+                <a href="/today" class="nav-item{% if active_nav == "today" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+                    <span>Today</span>
+                </a>
+                <a href="/inbox" class="nav-item{% if active_nav == "inbox" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                    <span>Inbox</span>
+                </a>
+                <a href="/upcoming" class="nav-item{% if active_nav == "upcoming" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                    <span>Upcoming</span>
+                </a>
+                <a href="/overdue" class="nav-item{% if active_nav == "overdue" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    <span>Overdue</span>
+                </a>
+                <a href="/tasks" class="nav-item{% if active_nav == "all" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    <span>All Tasks</span>
+                </a>
+
                 <div class="nav-divider"></div>
-                <a href="/timeline" class="nav-item{% if active_nav == "timeline" %} active{% endif %}">Timeline</a>
-                <a href="/calendar" class="nav-item{% if active_nav == "calendar" %} active{% endif %}">Calendar</a>
+
+                <a href="/timeline" class="nav-item{% if active_nav == "timeline" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="7" height="4" rx="1"/><rect x="8" y="11" width="10" height="4" rx="1"/><rect x="13" y="17" width="8" height="4" rx="1"/></svg>
+                    <span>Timeline</span>
+                </a>
+                <a href="/calendar" class="nav-item{% if active_nav == "calendar" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+                    <span>Calendar</span>
+                </a>
+
                 <div class="nav-divider"></div>
-                <a href="/notes" class="nav-item{% if active_nav == "notes" %} active{% endif %}">Notes</a>
-                <a href="/completed" class="nav-item{% if active_nav == "completed" %} active{% endif %}">Completed</a>
-                <a href="/projects" class="nav-item{% if active_nav == "projects" %} active{% endif %}">Projects</a>
+
+                <a href="/notes" class="nav-item{% if active_nav == "notes" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3z"/><path d="M15 3v6h6"/></svg>
+                    <span>Notes</span>
+                </a>
+                <a href="/completed" class="nav-item{% if active_nav == "completed" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5"/></svg>
+                    <span>Completed</span>
+                </a>
+                <a href="/projects" class="nav-item{% if active_nav == "projects" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+                    <span>Projects</span>
+                </a>
 
                 {% if !sidebar_projects.is_empty() %}
-                <div class="nav-section-label">Your Projects</div>
+                <div class="nav-section-label">Projects</div>
                 {% for proj in sidebar_projects %}
                 <a href="/projects/{{ proj.id }}"
                    class="nav-item nav-project{% if active_nav == format!("project-{}", proj.id) %} active{% endif %}"
@@ -57,13 +94,21 @@
                 {% endif %}
 
                 <div class="nav-divider"></div>
-                <a href="/settings" class="nav-item{% if active_nav == "settings" %} active{% endif %}">Settings</a>
+                <a href="/settings" class="nav-item{% if active_nav == "settings" %} active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>Settings</span>
+                </a>
             </nav>
 
             <div class="sidebar-footer">
                 <div class="user-row">
-                    <span class="user-name" title="{{ timezone }}">{{ username }}</span>
-                    <button type="button" class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">&#9680;</button>
+                    <div class="user-badge" title="{{ timezone }}">
+                        <span class="user-avatar" aria-hidden="true">{{ username.chars().next().unwrap_or('U') }}</span>
+                        <span class="user-name">{{ username }}</span>
+                    </div>
+                    <button type="button" class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    </button>
                 </div>
                 <form method="post" action="/logout" class="logout-form">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -79,7 +124,8 @@
                 <button type="button" class="icon-btn mobile-only" id="open-sidebar" aria-label="Open navigation">&#9776;</button>
                 <h1 class="page-title">{% block heading %}Daynode{% endblock %}</h1>
                 <form method="get" action="/search" class="topbar-search">
-                    <input type="search" name="q" placeholder="Search…" aria-label="Search workspace" class="meta-input">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                    <input type="search" name="q" placeholder="Search… (/)" aria-label="Search workspace">
                 </form>
                 <div class="topbar-meta">
                     <span class="tz-pill">{{ timezone }}</span>
@@ -93,10 +139,26 @@
     </div>
 
     <nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
-        <a href="/" class="bottom-nav-item{% if active_nav == "home" %} active{% endif %}">Home</a>
-        <a href="/today" class="bottom-nav-item{% if active_nav == "today" %} active{% endif %}">Today</a>
-        <a href="/notes" class="bottom-nav-item{% if active_nav == "notes" %} active{% endif %}">Notes</a>
-        <a href="/projects" class="bottom-nav-item{% if active_nav == "projects" %} active{% endif %}">Projects</a>
+        <a href="/" class="bottom-nav-item{% if active_nav == "home" %} active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+            <span>Home</span>
+        </a>
+        <a href="/today" class="bottom-nav-item{% if active_nav == "today" %} active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2"/></svg>
+            <span>Today</span>
+        </a>
+        <a href="/timeline" class="bottom-nav-item{% if active_nav == "timeline" %} active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="7" height="4" rx="1"/><rect x="8" y="11" width="10" height="4" rx="1"/><rect x="13" y="17" width="8" height="4" rx="1"/></svg>
+            <span>Timeline</span>
+        </a>
+        <a href="/notes" class="bottom-nav-item{% if active_nav == "notes" %} active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3z"/></svg>
+            <span>Notes</span>
+        </a>
+        <a href="/projects" class="bottom-nav-item{% if active_nav == "projects" %} active{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+            <span>Projects</span>
+        </a>
     </nav>
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
 </body>
