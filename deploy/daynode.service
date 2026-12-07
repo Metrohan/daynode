@@ -1,0 +1,32 @@
+[Unit]
+Description=Daynode Personal Task & Note Workspace
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=daynode
+Group=daynode
+WorkingDirectory=/var/lib/daynode
+EnvironmentFile=-/etc/daynode/daynode.env
+Environment=DAYNODE_HOST=127.0.0.1
+Environment=DAYNODE_PORT=8080
+Environment=DAYNODE_DATABASE_URL=sqlite:///var/lib/daynode/daynode.db?mode=rwc
+Environment=DAYNODE_DEFAULT_TIMEZONE=Europe/Istanbul
+ExecStart=/usr/local/bin/daynode
+Restart=on-failure
+RestartSec=3
+
+# Resource limits tailored for EVNODE (2 GB DDR2)
+MemoryMax=96M
+CPUQuota=100%
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/daynode
+
+[Install]
+WantedBy=multi-user.target

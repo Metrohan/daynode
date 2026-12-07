@@ -49,6 +49,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/static/highlight.js", get(web::assets::serve_highlight))
         .route("/static/htmx.min.js", get(web::assets::serve_htmx))
         .route("/favicon.svg", get(web::assets::serve_favicon))
+        .route("/manifest.json", get(web::assets::serve_manifest))
+        .route("/sw.js", get(web::assets::serve_sw))
         // Auth routes
         .route(
             "/setup",

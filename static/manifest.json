@@ -1,0 +1,18 @@
+{
+  "name": "Daynode",
+  "short_name": "Daynode",
+  "description": "Lightweight self-hosted personal task and note workspace",
+  "start_url": "/today",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f9fa",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+services:
+  daynode:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: daynode:latest
+    container_name: daynode
+    restart: unless-stopped
+    ports:
+      - "${DAYNODE_BIND_IP:-127.0.0.1}:${DAYNODE_PORT:-8080}:8080"
+    environment:
+      DAYNODE_HOST: "0.0.0.0"
+      DAYNODE_PORT: "8080"
+      DAYNODE_DATABASE_URL: "sqlite:///data/daynode.db?mode=rwc"
+      DAYNODE_DEFAULT_TIMEZONE: "${DAYNODE_DEFAULT_TIMEZONE:-Europe/Istanbul}"
+      DAYNODE_COOKIE_SECURE: "${DAYNODE_COOKIE_SECURE:-false}"
+      DAYNODE_SESSION_DAYS: "${DAYNODE_SESSION_DAYS:-30}"
+      RUST_LOG: "${RUST_LOG:-daynode=info,tower_http=info}"
+    volumes:
+      - daynode_data:/data
+    mem_limit: 96m
+    memswap_limit: 128m
+    cpus: 1.0
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  daynode_data:

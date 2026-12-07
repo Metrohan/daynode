@@ -145,3 +145,10 @@
         }
     });
 })();
+
+// Register PWA service worker for static asset caching.
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+}
