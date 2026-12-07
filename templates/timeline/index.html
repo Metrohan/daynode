@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Weekly Timeline{% endblock %}
+{% block heading %}Weekly Timeline{% endblock %}
+
+{% block content %}
+<div class="timeline-layout">
+    <div class="timeline-header">
+        <div class="week-nav">
+            <a href="/timeline?week={{ prev_week_str }}" class="btn-secondary">&larr; Prev</a>
+            <a href="/timeline" class="btn-secondary">This Week</a>
+            <a href="/timeline?week={{ next_week_str }}" class="btn-secondary">Next &rarr;</a>
+        </div>
+        <div class="week-range">{{ monday_str }} &mdash; {{ sunday_str }}</div>
+    </div>
+
+    {% if !summaries.is_empty() %}
+    <div class="timeline-summary">
+        {% for s in summaries %}
+        <a href="/projects/{{ s.project_id }}" class="summary-pill" style="border-left: 3px solid {{ s.project_color }}">
+            <strong>{{ s.project_name }}</strong>
+            <span class="muted-text">{{ s.hours_label() }}</span>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if sidebar_projects.is_empty() %}
+    <div class="empty-state">
+        <h2>Create a project first</h2>
+        <p>Add your projects in <a href="/projects" class="inline-link">Projects</a>, then distribute them across the week here.</p>
+    </div>
+    {% else %}
+    <form method="post" action="/timeline/blocks" class="quick-add-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="week" value="{{ monday_str }}">
+        <div class="quick-add-meta">
+            <select name="project_id" aria-label="Project" required class="meta-input">
+                {% for proj in sidebar_projects %}
+                <option value="{{ proj.id }}">{{ proj.name }} ({{ proj.priority_label() }})</option>
+                {% endfor %}
+            </select>
+            <select name="block_date" aria-label="Day of week" required class="meta-input">
+                {% for day in days %}
+                <option value="{{ day.date_str }}"{% if day.is_today %} selected{% endif %}>{{ day.day_name }} {{ day.short_date }}</option>
+                {% endfor %}
+            </select>
+            <input type="time" name="start_time" aria-label="Start time (optional)" class="meta-input" title="Start time (optional)">
+            <input type="time" name="end_time" aria-label="End time (optional)" class="meta-input" title="End time (optional)">
+            <input type="text" name="title" placeholder="Focus note (optional, e.g. Deep work)" maxlength="160" class="meta-input toolbar-search">
+            <button type="submit" class="btn-primary">Place on Timeline</button>
+        </div>
+    </form>
+
+    <div class="week-grid">
+        {% for day in days %}
+        <div class="day-col{% if day.is_today %} today{% endif %}">
+            <div class="day-col-head">
+                <span class="day-name">{{ day.day_name }}</span>
+                <span class="day-date">{{ day.short_date }}</span>
+            </div>
+
+            <div class="day-blocks">
+                {% if day.blocks.is_empty() %}
+                <div class="day-empty">Open</div>
+                {% else %}
+                {% for block in day.blocks %}
+                <div class="timeline-block" style="border-left: 4px solid {{ block.project_color }}">
+                    <div class="block-top">
+                        <a href="/projects/{{ block.project_id }}" class="block-project">{{ block.project_name }}</a>
+                        <form method="post" action="/timeline/blocks/{{ block.id }}/delete">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="week" value="{{ monday_str }}">
+                            <button type="submit" class="block-del" aria-label="Remove block">&times;</button>
+                        </form>
+                    </div>
+                    {% match block.start_time %}
+                        {% when Some with (st) %}
+                        <div class="block-time">
+                            {{ st }}{% match block.end_time %}{% when Some with (et) %} – {{ et }}{% when None %}{% endmatch %}
+                        </div>
+                        {% when None %}
+                        <div class="block-time">Flexible / All day</div>
+                    {% endmatch %}
+                    {% if !block.title.is_empty() %}
+                    <div class="block-note">{{ block.title }}</div>
+                    {% endif %}
+                    <form method="post" action="/timeline/blocks/{{ block.id }}/move" class="block-move-form">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="week" value="{{ monday_str }}">
+                        <select name="block_date" aria-label="Move block to day" class="mini-select" data-autosubmit="true">
+                            {% for target in days %}
+                            <option value="{{ target.date_str }}"{% if target.date_str == day.date_str %} selected{% endif %}>{{ target.day_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

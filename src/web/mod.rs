@@ -1,4 +1,5 @@
 pub mod assets;
+pub mod calendar;
 pub mod home;
 pub mod notes;
 pub mod projects;
@@ -6,6 +7,7 @@ pub mod search;
 pub mod settings;
 pub mod tasks;
 pub mod templates;
+pub mod timeline;
 
 use axum::extract::State;
 use axum::http::StatusCode;

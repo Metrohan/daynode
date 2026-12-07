@@ -1,3 +1,5 @@
+pub mod calendar;
+pub mod google_cal;
 pub mod markdown;
 pub mod note;
 pub mod portability;
@@ -7,3 +9,4 @@ pub mod search;
 pub mod tag;
 pub mod task;
 pub mod time;
+pub mod timeline;

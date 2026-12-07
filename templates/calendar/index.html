@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Calendar{% endblock %}
+{% block heading %}Calendar{% endblock %}
+
+{% block content %}
+<div class="calendar-layout">
+    {% match notice %}
+        {% when Some with (msg) %}
+            <div class="notice-banner" role="status">{{ msg }}</div>
+        {% when None %}
+    {% endmatch %}
+
+    <div class="timeline-header">
+        <div class="week-nav">
+            <a href="/calendar?month={{ prev_month_param }}" class="btn-secondary">&larr; Prev</a>
+            <a href="/calendar" class="btn-secondary">Today</a>
+            <a href="/calendar?month={{ next_month_param }}" class="btn-secondary">Next &rarr;</a>
+        </div>
+        <div class="week-range">{{ month_label }}</div>
+    </div>
+
+    <form method="post" action="/calendar/events" class="quick-add-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="month" value="{{ month_param }}">
+        <div class="quick-add-meta">
+            <input type="text" name="title" placeholder="New calendar event…" required maxlength="200" class="meta-input toolbar-search">
+            <input type="date" name="event_date" value="{{ today_str }}" required class="meta-input">
+            <input type="time" name="start_time" aria-label="Start time" class="meta-input">
+            <input type="time" name="end_time" aria-label="End time" class="meta-input">
+            {% if has_google_oauth_conn %}
+            <label class="checkbox-inline">
+                <input type="checkbox" name="push_google" value="1">
+                <span>Also add to Google Calendar</span>
+            </label>
+            {% endif %}
+            <button type="submit" class="btn-primary">Add Event</button>
+        </div>
+    </form>
+
+    <div class="cal-weekdays">
+        <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+    </div>
+    <div class="cal-grid">
+        {% for cell in cells %}
+        <div class="cal-cell{% if !cell.in_month %} muted-cell{% endif %}{% if cell.is_today %} today{% endif %}">
+            <div class="cal-day-num">{{ cell.day_num }}</div>
+            <div class="cal-items">
+                {% for item in cell.items %}
+                <a href="{{ item.href }}" class="cal-pill" style="border-left: 3px solid {{ item.color }}" title="{{ item.source }}: {{ item.title }}">
+                    {% if !item.time_label.is_empty() %}
+                    <span class="cal-time">{{ item.time_label }}</span>
+                    {% endif %}
+                    <span class="cal-title">{{ item.title }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <section class="project-create-card">
+        <h2>Google Calendar Integration</h2>
+        <div class="gcal-panels">
+            <div class="gcal-box">
+                <h3>1. Google OAuth2 (Two-Way Sync)</h3>
+                {% if google_oauth_configured %}
+                <p class="muted-text">Connect your Google account to pull events and push new Daynode events to Google Calendar.</p>
+                <a href="/calendar/google/connect" class="btn-primary">Connect Google Calendar</a>
+                {% else %}
+                <p class="muted-text">
+                    Set <code>DAYNODE_GOOGLE_CLIENT_ID</code>, <code>DAYNODE_GOOGLE_CLIENT_SECRET</code>, and
+                    <code>DAYNODE_GOOGLE_REDIRECT_URI</code> in <code>.env</code> to enable two-way Google OAuth2 sync.
+                </p>
+                {% endif %}
+            </div>
+
+            <div class="gcal-box">
+                <h3>2. Quick ICS / Secret iCal URL (Read-Only Fallback)</h3>
+                <p class="muted-text">Paste Google Calendar's "Secret address in iCal format" for instant read-only sync without OAuth setup.</p>
+                <form method="post" action="/calendar/ics" class="stack-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <div class="quick-add-meta">
+                        <input type="text" name="label" placeholder="Label (e.g. Personal Google)" class="meta-input">
+                        <input type="url" name="ics_url" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" required class="meta-input toolbar-search">
+                        <button type="submit" class="btn-secondary">Add ICS Feed</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        {% if !connections.is_empty() %}
+        <div class="linked-list">
+            {% for conn in connections %}
+            <div class="linked-item">
+                <div>
+                    <strong>{{ conn.label }}</strong>
+                    <span class="meta-badge">{{ conn.provider }}</span>
+                    {% match conn.last_synced_at %}
+                        {% when Some with (ts) %}<span class="muted-text">Synced: {{ ts }}</span>
+                        {% when None %}<span class="muted-text">Not synced yet</span>
+                    {% endmatch %}
+                </div>
+                <div class="project-card-actions">
+                    <form method="post" action="/calendar/connections/{{ conn.id }}/sync">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="month" value="{{ month_param }}">
+                        <button type="submit" class="btn-secondary">Sync Now</button>
+                    </form>
+                    <form method="post" action="/calendar/connections/{{ conn.id }}/delete">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="month" value="{{ month_param }}">
+                        <button type="submit" class="btn-danger">Disconnect</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -110,9 +110,12 @@
             pendingG = false;
             if (gTimer) clearTimeout(gTimer);
             const map = {
+                h: "/",
                 t: "/today",
                 i: "/inbox",
                 u: "/upcoming",
+                l: "/timeline",
+                c: "/calendar",
                 n: "/notes",
                 p: "/projects",
             };

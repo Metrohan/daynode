@@ -11,6 +11,9 @@ pub struct Config {
     pub default_timezone: String,
     pub cookie_secure: bool,
     pub session_days: i64,
+    pub google_client_id: Option<String>,
+    pub google_client_secret: Option<String>,
+    pub google_redirect_uri: Option<String>,
 }
 
 impl Config {
@@ -39,6 +42,19 @@ impl Config {
             .map_err(|e| format!("invalid DAYNODE_SESSION_DAYS: {e}"))?
             .clamp(1, 365);
 
+        let google_client_id = env::var("DAYNODE_GOOGLE_CLIENT_ID")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        let google_client_secret = env::var("DAYNODE_GOOGLE_CLIENT_SECRET")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        let google_redirect_uri = env::var("DAYNODE_GOOGLE_REDIRECT_URI")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+
         Ok(Self {
             host,
             port,
@@ -46,7 +62,16 @@ impl Config {
             default_timezone,
             cookie_secure,
             session_days,
+            google_client_id,
+            google_client_secret,
+            google_redirect_uri,
         })
+    }
+
+    pub fn google_oauth_configured(&self) -> bool {
+        self.google_client_id.is_some()
+            && self.google_client_secret.is_some()
+            && self.google_redirect_uri.is_some()
     }
 
     pub fn test_default() -> Self {
@@ -57,6 +82,9 @@ impl Config {
             default_timezone: "Europe/Istanbul".to_string(),
             cookie_secure: false,
             session_days: 30,
+            google_client_id: None,
+            google_client_secret: None,
+            google_redirect_uri: None,
         }
     }
 }

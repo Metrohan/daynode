@@ -16,12 +16,14 @@ use crate::auth::handlers as auth_handlers;
 use crate::auth::rate_limit::LoginRateLimiter;
 use crate::config::Config;
 use crate::web;
+use crate::web::calendar as calendar_handlers;
 use crate::web::home as home_handlers;
 use crate::web::notes as note_handlers;
 use crate::web::projects as project_handlers;
 use crate::web::search as search_handlers;
 use crate::web::settings as settings_handlers;
 use crate::web::tasks as task_handlers;
+use crate::web::timeline as timeline_handlers;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -131,6 +133,41 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route("/notes/{id}/export", get(note_handlers::note_export_md))
         .route("/search", get(search_handlers::search_page))
+        // Weekly Project Timeline
+        .route("/timeline", get(timeline_handlers::timeline_page))
+        .route("/timeline/blocks", post(timeline_handlers::block_create))
+        .route(
+            "/timeline/blocks/{id}/move",
+            post(timeline_handlers::block_move),
+        )
+        .route(
+            "/timeline/blocks/{id}/delete",
+            post(timeline_handlers::block_delete),
+        )
+        // Calendar & Google Calendar (OAuth2 + ICS)
+        .route("/calendar", get(calendar_handlers::calendar_page))
+        .route("/calendar/events", post(calendar_handlers::event_create))
+        .route(
+            "/calendar/events/{id}/delete",
+            post(calendar_handlers::event_delete),
+        )
+        .route(
+            "/calendar/google/connect",
+            get(calendar_handlers::google_oauth_start),
+        )
+        .route(
+            "/calendar/google/callback",
+            get(calendar_handlers::google_oauth_callback),
+        )
+        .route("/calendar/ics", post(calendar_handlers::ics_connect))
+        .route(
+            "/calendar/connections/{id}/sync",
+            post(calendar_handlers::connection_sync),
+        )
+        .route(
+            "/calendar/connections/{id}/delete",
+            post(calendar_handlers::connection_delete),
+        )
         // Settings, Backup & Portability
         .route("/settings", get(settings_handlers::settings_page))
         .route(
