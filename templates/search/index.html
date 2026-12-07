@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Search{% endblock %}
+{% block heading %}Search{% endblock %}
+
+{% block content %}
+<div class="search-layout">
+    <form method="get" action="/search" class="toolbar">
+        <input type="search"
+               name="q"
+               value="{{ query }}"
+               placeholder="Search tasks and notes…"
+               autofocus
+               class="quick-input">
+        <button type="submit" class="btn-primary">Search</button>
+    </form>
+
+    {% if query.trim().is_empty() %}
+    <div class="empty-state">
+        <h2>Search your workspace</h2>
+        <p>Full-text search powered by SQLite FTS5 across all tasks and Markdown notes.</p>
+    </div>
+    {% else %}
+    <div class="search-results-grid">
+        <section class="search-section">
+            <h2>Tasks ({{ tasks.len() }})</h2>
+            {% if tasks.is_empty() %}
+            <p class="muted-text">No matching tasks.</p>
+            {% else %}
+            <div class="task-list">
+                {% for t in tasks %}
+                <a href="{% if t.is_completed %}/completed{% else %}/tasks{% endif %}" class="task-row{% if t.is_completed %} completed{% endif %}">
+                    <span class="task-title">{{ t.title }}</span>
+                    {% match t.due_date %}
+                        {% when Some with (d) %}<span class="meta-badge">{{ d }}</span>
+                        {% when None %}
+                    {% endmatch %}
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="search-section">
+            <h2>Notes ({{ notes.len() }})</h2>
+            {% if notes.is_empty() %}
+            <p class="muted-text">No matching notes.</p>
+            {% else %}
+            <div class="task-list">
+                {% for n in notes %}
+                <a href="/notes/{{ n.id }}" class="task-row">
+                    <span class="task-title">{{ n.title }}</span>
+                    {% if n.is_archived %}<span class="meta-badge">Archived</span>{% endif %}
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

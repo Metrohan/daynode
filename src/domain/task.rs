@@ -2,6 +2,8 @@ use chrono::Utc;
 use sqlx::{QueryBuilder, Row, Sqlite, SqlitePool};
 
 use crate::domain::markdown::render_safe_markdown;
+use crate::domain::note::{list_linked_notes_for_task, LinkedNoteRef};
+use crate::domain::tag::{get_tags_for_task, parse_tag_csv, sync_task_tags};
 use crate::domain::time::{normalize_due_date, normalize_due_time};
 use crate::error::AppError;
 
@@ -72,6 +74,8 @@ pub struct TaskDetail {
     pub completed_at: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+    pub tags_csv: String,
+    pub linked_notes: Vec<LinkedNoteRef>,
     pub subtasks: Vec<Subtask>,
 }
 
@@ -101,6 +105,7 @@ pub struct UpdateTaskInput {
     pub priority: i64,
     pub due_date: Option<String>,
     pub due_time: Option<String>,
+    pub tags_csv: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -308,6 +313,8 @@ pub async fn get_task_detail(
 
     let description_md: String = row.try_get("description_md")?;
     let description_html = render_safe_markdown(&description_md);
+    let tags_csv = get_tags_for_task(pool, task_id).await?.join(", ");
+    let linked_notes = list_linked_notes_for_task(pool, user_id, task_id).await?;
 
     Ok(Some(TaskDetail {
         id: row.try_get("id")?,
@@ -322,6 +329,8 @@ pub async fn get_task_detail(
         completed_at: row.try_get("completed_at")?,
         created_at: row.try_get("created_at")?,
         updated_at: row.try_get("updated_at")?,
+        tags_csv,
+        linked_notes,
         subtasks,
     }))
 }
@@ -411,6 +420,12 @@ pub async fn update_task(
     if res.rows_affected() == 0 {
         return Err(AppError::NotFound);
     }
+
+    if let Some(tags_raw) = input.tags_csv {
+        let tags = parse_tag_csv(&tags_raw);
+        sync_task_tags(pool, user_id, task_id, &tags).await?;
+    }
+
     Ok(())
 }
 

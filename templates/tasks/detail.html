@@ -51,6 +51,11 @@
         </div>
 
         <label class="field">
+            <span>Tags (comma-separated)</span>
+            <input type="text" name="tags_csv" value="{{ task.tags_csv }}" placeholder="rust, homelab, urgent">
+        </label>
+
+        <label class="field">
             <span>Description (Markdown)</span>
             <textarea name="description_md" rows="5" placeholder="Add notes, links, or checklists…">{{ task.description_md }}</textarea>
         </label>
@@ -105,6 +110,17 @@
             <button type="submit" class="btn-secondary">Add</button>
         </form>
     </div>
+
+    {% if !task.linked_notes.is_empty() %}
+    <div class="subtasks-section">
+        <h3>Related Notes</h3>
+        <div class="linked-list">
+            {% for note in task.linked_notes %}
+            <a href="/notes/{{ note.id }}" class="linked-item">{{ note.title }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
 
     <div class="detail-footer">
         <form method="post"

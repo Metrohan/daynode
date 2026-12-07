@@ -1,5 +1,7 @@
 pub mod assets;
+pub mod notes;
 pub mod projects;
+pub mod search;
 pub mod tasks;
 pub mod templates;
 
@@ -32,26 +34,6 @@ struct WorkspaceViewTemplate {
 
 pub async fn root_redirect(_user: AuthUser) -> Redirect {
     Redirect::to("/today")
-}
-
-pub async fn notes_view(
-    State(state): State<AppState>,
-    user: AuthUser,
-) -> Result<Response, AppError> {
-    let sidebar_projects = list_projects(&state.pool, user.id, false).await?;
-    Ok(HtmlTemplate(WorkspaceViewTemplate {
-        active_nav: "notes",
-        page_title: "Notes",
-        empty_heading: "No notes yet",
-        empty_hint:
-            "Markdown notes with autosave, checklists, and full-text search arrive in Phase 3.",
-        username: user.username,
-        csrf_token: user.csrf_token,
-        theme: user.theme,
-        timezone: user.timezone,
-        sidebar_projects,
-    })
-    .into_response())
 }
 
 pub async fn settings_view(

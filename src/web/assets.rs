@@ -4,6 +4,7 @@ use axum::response::{IntoResponse, Response};
 
 const APP_CSS: &str = include_str!("../../static/app.css");
 const APP_JS: &str = include_str!("../../static/app.js");
+const HIGHLIGHT_JS: &str = include_str!("../../static/highlight.js");
 const HTMX_JS: &str = include_str!("../../static/htmx.min.js");
 const FAVICON_SVG: &str = include_str!("../../static/favicon.svg");
 
@@ -13,6 +14,10 @@ pub async fn serve_css() -> Response {
 
 pub async fn serve_js() -> Response {
     asset_response(APP_JS, "application/javascript; charset=utf-8")
+}
+
+pub async fn serve_highlight() -> Response {
+    asset_response(HIGHLIGHT_JS, "application/javascript; charset=utf-8")
 }
 
 pub async fn serve_htmx() -> Response {

@@ -16,7 +16,9 @@ use crate::auth::handlers as auth_handlers;
 use crate::auth::rate_limit::LoginRateLimiter;
 use crate::config::Config;
 use crate::web;
+use crate::web::notes as note_handlers;
 use crate::web::projects as project_handlers;
+use crate::web::search as search_handlers;
 use crate::web::tasks as task_handlers;
 
 #[derive(Clone)]
@@ -43,6 +45,7 @@ pub fn build_router(state: AppState) -> Router {
         // Static assets (embedded in binary, no CDN)
         .route("/static/app.css", get(web::assets::serve_css))
         .route("/static/app.js", get(web::assets::serve_js))
+        .route("/static/highlight.js", get(web::assets::serve_highlight))
         .route("/static/htmx.min.js", get(web::assets::serve_htmx))
         .route("/favicon.svg", get(web::assets::serve_favicon))
         // Auth routes
@@ -92,8 +95,31 @@ pub fn build_router(state: AppState) -> Router {
             "/projects/{id}/delete",
             post(project_handlers::project_delete),
         )
-        // Notes & Settings (Phase 3 & 4)
-        .route("/notes", get(web::notes_view))
+        // Notes & FTS5 Search
+        .route(
+            "/notes",
+            get(note_handlers::notes_index).post(note_handlers::note_create),
+        )
+        .route("/notes/{id}", get(note_handlers::note_editor))
+        .route("/notes/{id}/save", post(note_handlers::note_save))
+        .route("/notes/{id}/pin", post(note_handlers::note_toggle_pin))
+        .route(
+            "/notes/{id}/archive",
+            post(note_handlers::note_toggle_archive),
+        )
+        .route("/notes/{id}/delete", post(note_handlers::note_delete))
+        .route(
+            "/notes/{id}/convert-to-task",
+            post(note_handlers::note_convert_to_task),
+        )
+        .route("/notes/{id}/link-task", post(note_handlers::note_link_task))
+        .route(
+            "/notes/{id}/unlink-task/{task_id}",
+            post(note_handlers::note_unlink_task),
+        )
+        .route("/notes/{id}/export", get(note_handlers::note_export_md))
+        .route("/search", get(search_handlers::search_page))
+        // Settings (Phase 4)
         .route("/settings", get(web::settings_view))
         .with_state(state)
         .layer(middleware::from_fn(security_headers))

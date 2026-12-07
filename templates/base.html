@@ -8,6 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="stylesheet" href="/static/app.css">
     <script src="/static/htmx.min.js" defer></script>
+    <script src="/static/highlight.js" defer></script>
     <script src="/static/app.js" defer></script>
 </head>
 <body>
@@ -67,6 +68,9 @@
             <header class="topbar">
                 <button type="button" class="icon-btn mobile-only" id="open-sidebar" aria-label="Open navigation">&#9776;</button>
                 <h1 class="page-title">{% block heading %}Daynode{% endblock %}</h1>
+                <form method="get" action="/search" class="topbar-search">
+                    <input type="search" name="q" placeholder="Search…" aria-label="Search workspace" class="meta-input">
+                </form>
                 <div class="topbar-meta">
                     <span class="tz-pill">{{ timezone }}</span>
                 </div>

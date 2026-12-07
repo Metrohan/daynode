@@ -73,6 +73,7 @@ pub struct CreateTaskForm {
     pub priority: Option<String>,
     pub due_date: Option<String>,
     pub due_time: Option<String>,
+    pub tags_csv: Option<String>,
     pub return_to: Option<String>,
 }
 
@@ -86,6 +87,7 @@ pub struct UpdateTaskForm {
     pub priority: Option<String>,
     pub due_date: Option<String>,
     pub due_time: Option<String>,
+    pub tags_csv: Option<String>,
     pub return_to: Option<String>,
 }
 
@@ -391,6 +393,7 @@ pub async fn task_update(
             priority: parse_opt_i64(form.priority.as_deref()).unwrap_or(0),
             due_date: form.due_date,
             due_time: form.due_time,
+            tags_csv: form.tags_csv,
         },
     )
     .await?;
