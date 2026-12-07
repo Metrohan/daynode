@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign In — Daynode</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="auth-body">
+    <main class="auth-card">
+        <div class="auth-brand">
+            <span class="brand-mark" aria-hidden="true">D</span>
+            <h1>Sign in to Daynode</h1>
+        </div>
+
+        {% match error %}
+            {% when Some with (msg) %}
+                <div class="alert-error" role="alert">{{ msg }}</div>
+            {% when None %}
+        {% endmatch %}
+
+        <form method="post" action="/login" class="stack-form">
+            <label class="field">
+                <span>Username</span>
+                <input type="text" name="username" value="{{ username }}" required autocomplete="username" autofocus>
+            </label>
+
+            <label class="field">
+                <span>Password</span>
+                <input type="password" name="password" required autocomplete="current-password">
+            </label>
+
+            <button type="submit" class="btn-primary">Sign In</button>
+        </form>
+    </main>
+</body>
+</html>

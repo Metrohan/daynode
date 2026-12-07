@@ -1,0 +1,6 @@
+# Target baseline x86-64 (no SSE4.x / AVX / AVX2) for EVNODE (Intel Core 2 Duo T7700) compatibility.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-cpu=x86-64"]
+
+[target.x86_64-unknown-linux-musl]
+rustflags = ["-C", "target-cpu=x86-64"]

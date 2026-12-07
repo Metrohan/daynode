@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block heading %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="empty-state">
+    <h2>{{ empty_heading }}</h2>
+    <p>{{ empty_hint }}</p>
+</div>
+{% endblock %}

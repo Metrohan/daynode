@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="system">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Initial Setup — Daynode</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="auth-body">
+    <main class="auth-card">
+        <div class="auth-brand">
+            <span class="brand-mark" aria-hidden="true">D</span>
+            <h1>Set up Daynode</h1>
+        </div>
+        <p class="auth-subtitle">Create your personal workspace account. Setup locks automatically once created.</p>
+
+        {% match error %}
+            {% when Some with (msg) %}
+                <div class="alert-error" role="alert">{{ msg }}</div>
+            {% when None %}
+        {% endmatch %}
+
+        <form method="post" action="/setup" class="stack-form">
+            <label class="field">
+                <span>Username</span>
+                <input type="text" name="username" value="{{ username }}" required minlength="3" maxlength="32" autocomplete="username" autofocus>
+            </label>
+
+            <label class="field">
+                <span>Password (min. 10 characters)</span>
+                <input type="password" name="password" required minlength="10" autocomplete="new-password">
+            </label>
+
+            <label class="field">
+                <span>Confirm password</span>
+                <input type="password" name="password_confirm" required minlength="10" autocomplete="new-password">
+            </label>
+
+            <button type="submit" class="btn-primary">Create Account</button>
+        </form>
+    </main>
+</body>
+</html>

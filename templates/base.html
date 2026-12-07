@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{% block title %}Daynode{% endblock %} — Daynode</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/static/app.css">
+    <script src="/static/htmx.min.js" defer></script>
+    <script src="/static/app.js" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+            <div class="sidebar-header">
+                <a href="/today" class="brand">
+                    <span class="brand-mark" aria-hidden="true">D</span>
+                    <span class="brand-name">Daynode</span>
+                </a>
+                <button type="button" class="icon-btn mobile-only" id="close-sidebar" aria-label="Close navigation">&times;</button>
+            </div>
+
+            <nav class="nav-list">
+                <a href="/today" class="nav-item{% if active_nav == "today" %} active{% endif %}">Today</a>
+                <a href="/inbox" class="nav-item{% if active_nav == "inbox" %} active{% endif %}">Inbox</a>
+                <a href="/upcoming" class="nav-item{% if active_nav == "upcoming" %} active{% endif %}">Upcoming</a>
+                <a href="/overdue" class="nav-item{% if active_nav == "overdue" %} active{% endif %}">Overdue</a>
+                <a href="/tasks" class="nav-item{% if active_nav == "all" %} active{% endif %}">All Tasks</a>
+                <div class="nav-divider"></div>
+                <a href="/notes" class="nav-item{% if active_nav == "notes" %} active{% endif %}">Notes</a>
+                <a href="/completed" class="nav-item{% if active_nav == "completed" %} active{% endif %}">Completed</a>
+                <a href="/projects" class="nav-item{% if active_nav == "projects" %} active{% endif %}">Projects</a>
+                <div class="nav-divider"></div>
+                <a href="/settings" class="nav-item{% if active_nav == "settings" %} active{% endif %}">Settings</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-row">
+                    <span class="user-name" title="{{ timezone }}">{{ username }}</span>
+                    <button type="button" class="icon-btn" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">&#9680;</button>
+                </div>
+                <form method="post" action="/logout" class="logout-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn-link">Sign out</button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+        <main class="main-area">
+            <header class="topbar">
+                <button type="button" class="icon-btn mobile-only" id="open-sidebar" aria-label="Open navigation">&#9776;</button>
+                <h1 class="page-title">{% block heading %}Daynode{% endblock %}</h1>
+                <div class="topbar-meta">
+                    <span class="tz-pill">{{ timezone }}</span>
+                </div>
+            </header>
+
+            <section class="content-body">
+                {% block content %}{% endblock %}
+            </section>
+        </main>
+    </div>
+
+    <nav class="mobile-bottom-nav" aria-label="Mobile quick navigation">
+        <a href="/today" class="bottom-nav-item{% if active_nav == "today" %} active{% endif %}">Today</a>
+        <a href="/inbox" class="bottom-nav-item{% if active_nav == "inbox" %} active{% endif %}">Inbox</a>
+        <a href="/notes" class="bottom-nav-item{% if active_nav == "notes" %} active{% endif %}">Notes</a>
+        <a href="/projects" class="bottom-nav-item{% if active_nav == "projects" %} active{% endif %}">Projects</a>
+    </nav>
+</body>
+</html>
