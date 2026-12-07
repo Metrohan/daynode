@@ -1718,3 +1718,216 @@ html[data-theme="dark"] .badge-unassigned {
         grid-template-columns: 1fr;
     }
 }
+
+/* Phase 9: Animated Post-it Sticky Board & Drag-to-Project */
+.postit-composer {
+    background: var(--postit-yellow-bg, #fef9c3);
+    border: 1px solid var(--postit-yellow-border, #fde047);
+    border-radius: 12px;
+    padding: 1.15rem 1.25rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.postit-composer[data-postit-color="mint"]     { background: #dcfce7; border-color: #86efac; }
+.postit-composer[data-postit-color="sky"]      { background: #e0f2fe; border-color: #7dd3fc; }
+.postit-composer[data-postit-color="peach"]    { background: #ffedd5; border-color: #fdba74; }
+.postit-composer[data-postit-color="lavender"] { background: #f3e8ff; border-color: #d8b4fe; }
+
+html[data-theme="dark"] .postit-composer                         { background: #2c2816; border-color: #5c4f1d; }
+html[data-theme="dark"] .postit-composer[data-postit-color="mint"]     { background: #142b20; border-color: #1f5c3e; }
+html[data-theme="dark"] .postit-composer[data-postit-color="sky"]      { background: #132736; border-color: #1d4e73; }
+html[data-theme="dark"] .postit-composer[data-postit-color="peach"]    { background: #302015; border-color: #6b3d1e; }
+html[data-theme="dark"] .postit-composer[data-postit-color="lavender"] { background: #271b33; border-color: #553278; }
+
+.postit-composer-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.swatch-row {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.swatch:hover { transform: scale(1.15); }
+.swatch.active { border-color: var(--text); transform: scale(1.15); }
+
+.swatch-yellow   { background: #fde047; }
+.swatch-mint     { background: #86efac; }
+.swatch-sky      { background: #7dd3fc; }
+.swatch-peach    { background: #fdba74; }
+.swatch-lavender { background: #d8b4fe; }
+
+.postit-board {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 1.05rem;
+    align-items: start;
+}
+
+.postit-card {
+    border-radius: 10px;
+    padding: 0.85rem 1rem 0.95rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    min-height: 170px;
+    cursor: grab;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.18s ease,
+                opacity 0.2s ease;
+    position: relative;
+}
+
+.postit-card:nth-child(odd)  { transform: rotate(-0.55deg); }
+.postit-card:nth-child(even) { transform: rotate(0.45deg); }
+
+.postit-card:hover {
+    transform: rotate(0deg) translateY(-4px);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1);
+}
+
+.postit-card.dragging {
+    cursor: grabbing;
+    opacity: 0.45;
+    transform: rotate(1.5deg) scale(1.03);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16);
+}
+
+.postit-card.postit-dropped {
+    transform: scale(0.72) translateY(-14px);
+    opacity: 0;
+}
+
+/* Pastel Post-it surfaces (Light) */
+.postit-yellow   { background: #fef9c3; border: 1px solid #facc15; }
+.postit-mint     { background: #dcfce7; border: 1px solid #4ade80; }
+.postit-sky      { background: #e0f2fe; border: 1px solid #38bdf8; }
+.postit-peach    { background: #ffedd5; border: 1px solid #fb923c; }
+.postit-lavender { background: #f3e8ff; border: 1px solid #c084fc; }
+
+/* Pastel Post-it surfaces (Dark) */
+html[data-theme="dark"] .postit-yellow   { background: #2c2816; border-color: #6b5b1e; }
+html[data-theme="dark"] .postit-mint     { background: #142b20; border-color: #216342; }
+html[data-theme="dark"] .postit-sky      { background: #132736; border-color: #1f557d; }
+html[data-theme="dark"] .postit-peach    { background: #302015; border-color: #78421f; }
+html[data-theme="dark"] .postit-lavender { background: #271b33; border-color: #5b3682; }
+
+@media (prefers-color-scheme: dark) {
+    html[data-theme="system"] .postit-composer                         { background: #2c2816; border-color: #5c4f1d; }
+    html[data-theme="system"] .postit-composer[data-postit-color="mint"]     { background: #142b20; border-color: #1f5c3e; }
+    html[data-theme="system"] .postit-composer[data-postit-color="sky"]      { background: #132736; border-color: #1d4e73; }
+    html[data-theme="system"] .postit-composer[data-postit-color="peach"]    { background: #302015; border-color: #6b3d1e; }
+    html[data-theme="system"] .postit-composer[data-postit-color="lavender"] { background: #271b33; border-color: #553278; }
+    html[data-theme="system"] .postit-yellow   { background: #2c2816; border-color: #6b5b1e; }
+    html[data-theme="system"] .postit-mint     { background: #142b20; border-color: #216342; }
+    html[data-theme="system"] .postit-sky      { background: #132736; border-color: #1f557d; }
+    html[data-theme="system"] .postit-peach    { background: #302015; border-color: #78421f; }
+    html[data-theme="system"] .postit-lavender { background: #271b33; border-color: #5b3682; }
+}
+
+.postit-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.postit-grip {
+    letter-spacing: -1px;
+    user-select: none;
+    opacity: 0.7;
+}
+
+.postit-nudge-group {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.nudge-btn {
+    background: rgba(0, 0, 0, 0.06);
+    border: none;
+    border-radius: 4px;
+    color: var(--text);
+    cursor: pointer;
+    width: 24px;
+    height: 22px;
+    font-size: 0.78rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.12s ease;
+}
+
+.nudge-btn:hover {
+    background: rgba(0, 0, 0, 0.14);
+}
+
+html[data-theme="dark"] .nudge-btn {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+/* Drop target glow when dragging a Post-it over a Project card or Sidebar project */
+body.dragging-postit [data-drop-project-id] {
+    outline: 2px dashed var(--border);
+    outline-offset: 2px;
+}
+
+.drop-target-active {
+    outline: 2px solid var(--accent) !important;
+    outline-offset: 2px;
+    background: var(--accent-soft) !important;
+    transform: scale(1.03);
+    transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.drop-hint-label {
+    font-size: 0.8rem;
+}
+
+/* Toast notifications */
+.toast-container {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    pointer-events: none;
+}
+
+.toast-item {
+    background: var(--text);
+    color: var(--surface);
+    padding: 0.6rem 0.95rem;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 500;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast-item.show {
+    opacity: 1;
+    transform: translateY(0);
+}

@@ -59,9 +59,20 @@
         <p>{% if show_archived %}Archived notes appear here and can be restored anytime.{% else if show_unassigned %}Every note is organized into a project.{% else %}Create a Markdown note above to capture ideas, checklists, or code snippets.{% endif %}</p>
     </div>
     {% else %}
-    <div class="airy-note-grid">
+    <div class="postit-board" data-postit-board="true">
         {% for note in notes %}
-        <article class="airy-note-card{% if note.is_pinned %} pinned{% endif %}">
+        <article class="postit-card postit-{{ note.color }}{% if note.is_pinned %} pinned{% endif %}"
+                 draggable="true"
+                 data-note-id="{{ note.id }}"
+                 data-note-title="{{ note.title }}"
+                 {% if show_unassigned %}data-remove-on-assign="true"{% endif %}>
+            <div class="postit-top">
+                <span class="postit-grip" title="Drag to reorder or drop onto a project in the sidebar">&#8942;&#8942;</span>
+                <div class="postit-nudge-group">
+                    <button type="button" class="nudge-btn" data-postit-nudge="left" title="Slide left" aria-label="Slide left">&larr;</button>
+                    <button type="button" class="nudge-btn" data-postit-nudge="right" title="Slide right" aria-label="Slide right">&rarr;</button>
+                </div>
+            </div>
             <a href="/notes/{{ note.id }}" class="airy-note-link">
                 <div class="note-card-header">
                     <h3>{{ note.title }}</h3>

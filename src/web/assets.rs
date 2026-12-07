@@ -5,6 +5,7 @@ use axum::response::{IntoResponse, Response};
 const APP_CSS: &str = include_str!("../../static/app.css");
 const APP_JS: &str = include_str!("../../static/app.js");
 const HIGHLIGHT_JS: &str = include_str!("../../static/highlight.js");
+const POSTIT_JS: &str = include_str!("../../static/postit.js");
 const HTMX_JS: &str = include_str!("../../static/htmx.min.js");
 const FAVICON_SVG: &str = include_str!("../../static/favicon.svg");
 const MANIFEST_JSON: &str = include_str!("../../static/manifest.json");
@@ -20,6 +21,10 @@ pub async fn serve_js() -> Response {
 
 pub async fn serve_highlight() -> Response {
     asset_response(HIGHLIGHT_JS, "application/javascript; charset=utf-8")
+}
+
+pub async fn serve_postit() -> Response {
+    asset_response(POSTIT_JS, "application/javascript; charset=utf-8")
 }
 
 pub async fn serve_htmx() -> Response {

@@ -5,41 +5,54 @@
 
 {% block content %}
 <div class="home-layout">
-    <section class="home-capture-card">
+    <section class="postit-composer" data-postit-color="yellow">
         <div class="section-head">
-            <h2>Quick Note</h2>
-            <span class="muted-text">Capture now, route to a project anytime</span>
+            <h2>Quick Post-it</h2>
+            <span class="muted-text">Jot it down &middot; drag left/right to sort &middot; drop onto any project</span>
         </div>
         <form method="post" action="/notes" class="stack-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="return_to" value="/">
+            <input type="hidden" name="color" value="yellow">
             <div class="quick-add-row">
                 <input type="text"
                        name="title"
-                       placeholder="What's on your mind? (Note title)"
+                       placeholder="Stick a quick note…"
                        required
                        maxlength="200"
                        autocomplete="off"
                        class="quick-input">
                 <select name="project_id" aria-label="Assign to project" class="meta-input">
-                    <option value="">Quick Note (Unassigned)</option>
+                    <option value="">Quick Post-it (Unassigned)</option>
                     {% for proj in sidebar_projects %}
                     <option value="{{ proj.id }}">{{ proj.name }}</option>
                     {% endfor %}
                 </select>
-                <button type="submit" class="btn-primary">Save Note</button>
+                <button type="submit" class="btn-primary">Stick Note</button>
             </div>
-            <textarea name="content_md"
-                      rows="2"
-                      placeholder="Optional details, links, or checklist (- [ ] item)…"
-                      class="quick-note-body"></textarea>
+            <div class="postit-composer-bottom">
+                <textarea name="content_md"
+                          rows="2"
+                          placeholder="Optional details, links, or checklist (- [ ] item)…"
+                          class="quick-note-body"></textarea>
+                <div class="swatch-row" role="group" aria-label="Post-it color">
+                    <button type="button" class="swatch swatch-yellow active" data-postit-swatch="yellow" aria-label="Yellow"></button>
+                    <button type="button" class="swatch swatch-mint" data-postit-swatch="mint" aria-label="Mint"></button>
+                    <button type="button" class="swatch swatch-sky" data-postit-swatch="sky" aria-label="Sky"></button>
+                    <button type="button" class="swatch swatch-peach" data-postit-swatch="peach" aria-label="Peach"></button>
+                    <button type="button" class="swatch swatch-lavender" data-postit-swatch="lavender" aria-label="Lavender"></button>
+                </div>
+            </div>
         </form>
     </section>
 
     <section class="home-section">
         <div class="section-head">
             <h2>Projects by Priority</h2>
-            <a href="/projects" class="btn-secondary">Manage Projects</a>
+            <div class="section-links">
+                <span class="muted-text drop-hint-label">Drop a Post-it on any project card</span>
+                <a href="/projects" class="btn-secondary">Manage Projects</a>
+            </div>
         </div>
         {% if sidebar_projects.is_empty() %}
         <div class="empty-state">
@@ -49,7 +62,11 @@
         {% else %}
         <div class="project-cards-grid">
             {% for proj in sidebar_projects %}
-            <a href="/projects/{{ proj.id }}" class="home-project-card" style="border-top: 3px solid {{ proj.color }}">
+            <a href="/projects/{{ proj.id }}"
+               class="home-project-card"
+               data-drop-project-id="{{ proj.id }}"
+               data-drop-project-name="{{ proj.name }}"
+               style="border-top: 3px solid {{ proj.color }}">
                 <div class="home-project-top">
                     <span class="home-project-name">{{ proj.name }}</span>
                     <span class="priority-badge priority-badge-{{ proj.priority }}">{{ proj.priority_label() }}</span>
@@ -60,7 +77,7 @@
                 <div class="home-project-stats">
                     <span>{{ proj.open_task_count }} tasks</span>
                     <span>&middot;</span>
-                    <span>{{ proj.note_count }} notes</span>
+                    <span><span data-project-note-count>{{ proj.note_count }}</span> notes</span>
                 </div>
             </a>
             {% endfor %}
@@ -71,7 +88,7 @@
     <div class="home-columns">
         <section class="home-section home-notes-col">
             <div class="section-head">
-                <h2>Notes</h2>
+                <h2>Post-it Board</h2>
                 <div class="section-links">
                     {% if !quick_notes.is_empty() %}
                     <a href="/notes?unassigned=1" class="meta-badge">{{ quick_notes.len() }} unassigned</a>
@@ -82,13 +99,24 @@
 
             {% if recent_notes.is_empty() %}
             <div class="empty-state">
-                <h2>No notes yet</h2>
-                <p>Use Quick Note above to jot down an idea — you can move it into any project in one click.</p>
+                <h2>Your board is clear</h2>
+                <p>Write a Quick Post-it above — slide it left or right to organize, or drag it onto a project.</p>
             </div>
             {% else %}
-            <div class="airy-note-grid">
+            <div class="postit-board" data-postit-board="true">
                 {% for note in recent_notes %}
-                <article class="airy-note-card{% if note.is_pinned %} pinned{% endif %}">
+                <article class="postit-card postit-{{ note.color }}{% if note.is_pinned %} pinned{% endif %}"
+                         draggable="true"
+                         data-note-id="{{ note.id }}"
+                         data-note-title="{{ note.title }}">
+                    <div class="postit-top">
+                        <span class="postit-grip" title="Drag to reorder or drop onto a project">&#8942;&#8942;</span>
+                        <div class="postit-nudge-group">
+                            <button type="button" class="nudge-btn" data-postit-nudge="left" title="Slide left" aria-label="Slide left">&larr;</button>
+                            <button type="button" class="nudge-btn" data-postit-nudge="right" title="Slide right" aria-label="Slide right">&rarr;</button>
+                        </div>
+                    </div>
+
                     <a href="/notes/{{ note.id }}" class="airy-note-link">
                         <div class="note-card-header">
                             <h3>{{ note.title }}</h3>
@@ -100,16 +128,17 @@
                         <p class="airy-note-excerpt">{{ note.excerpt }}</p>
                         {% endif %}
                     </a>
+
                     <div class="airy-note-footer">
                         <div class="note-card-footer">
                             {% match note.project_name %}
                                 {% when Some with (pname) %}
-                                    <a href="/projects/{{ note.project_id.unwrap_or(0) }}" class="meta-badge">
+                                    <a href="/projects/{{ note.project_id.unwrap_or(0) }}" class="meta-badge" data-note-project-badge>
                                         <span class="project-dot-sm" style="background: {% match note.project_color %}{% when Some with (c) %}{{ c }}{% when None %}#64748b{% endmatch %}"></span>
                                         {{ pname }}
                                     </a>
                                 {% when None %}
-                                    <span class="meta-badge badge-unassigned">Quick Note</span>
+                                    <span class="meta-badge badge-unassigned" data-note-project-badge>Quick Post-it</span>
                             {% endmatch %}
                             {% for tag in note.tags %}
                             <span class="meta-badge">#{{ tag }}</span>
@@ -142,7 +171,7 @@
             {% if today_tasks.is_empty() %}
             <div class="empty-state">
                 <h2>Clear schedule</h2>
-                <p>No tasks due today. Check <a href="/inbox" class="inline-link">Inbox</a> or add one in Today.</p>
+                <p>No tasks due today. Check <a href="/inbox" class="inline-link">Inbox</a> or plan in <a href="/timeline" class="inline-link">Timeline</a>.</p>
             </div>
             {% else %}
             <div class="task-list">

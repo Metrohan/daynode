@@ -14,6 +14,8 @@ pub struct NoteCard {
     pub project_id: Option<i64>,
     pub project_name: Option<String>,
     pub project_color: Option<String>,
+    pub color: String,
+    pub position: i64,
     pub is_pinned: bool,
     pub is_archived: bool,
     pub updated_at: String,
@@ -66,6 +68,16 @@ pub struct NoteSaveInput {
     pub tags_csv: String,
 }
 
+pub fn normalize_postit_color(input: Option<&str>) -> &'static str {
+    match input.map(str::trim) {
+        Some("mint") => "mint",
+        Some("sky") => "sky",
+        Some("peach") => "peach",
+        Some("lavender") => "lavender",
+        _ => "yellow",
+    }
+}
+
 pub async fn list_notes(
     pool: &SqlitePool,
     user_id: i64,
@@ -74,6 +86,7 @@ pub async fn list_notes(
     let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new(
         "SELECT n.id, n.title, n.content_md, n.project_id,
                 p.name AS project_name, p.color AS project_color,
+                n.color, n.position,
                 n.is_pinned, n.is_archived, n.updated_at
          FROM notes n
          LEFT JOIN projects p ON p.id = n.project_id AND p.user_id = n.user_id
@@ -114,7 +127,7 @@ pub async fn list_notes(
         qb.push(")");
     }
 
-    qb.push(" ORDER BY n.is_pinned DESC, n.updated_at DESC LIMIT 200");
+    qb.push(" ORDER BY n.is_pinned DESC, n.position ASC, n.updated_at DESC LIMIT 200");
 
     let rows = qb.build().fetch_all(pool).await?;
     let mut cards = Vec::with_capacity(rows.len());
@@ -129,6 +142,8 @@ pub async fn list_notes(
             project_id: row.try_get("project_id")?,
             project_name: row.try_get("project_name")?,
             project_color: row.try_get("project_color")?,
+            color: row.try_get("color")?,
+            position: row.try_get("position")?,
             is_pinned: row.try_get::<i64, _>("is_pinned")? != 0,
             is_archived: row.try_get::<i64, _>("is_archived")? != 0,
             updated_at: row.try_get("updated_at")?,
@@ -180,23 +195,35 @@ pub async fn get_note_detail(
     }))
 }
 
-pub async fn create_note(
+pub async fn create_note_with_color(
     pool: &SqlitePool,
     user_id: i64,
     input: NoteSaveInput,
+    color: Option<&str>,
 ) -> Result<i64, AppError> {
     let title = normalize_note_title(&input.title);
     let project_id = verify_project_opt(pool, user_id, input.project_id).await?;
+    let postit_color = normalize_postit_color(color);
     let now = Utc::now().to_rfc3339();
 
+    let min_pos: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(MIN(position), 1) FROM notes WHERE user_id = ? AND is_archived = 0",
+    )
+    .bind(user_id)
+    .fetch_one(pool)
+    .await?;
+    let next_pos = min_pos - 1;
+
     let res = sqlx::query(
-        "INSERT INTO notes (user_id, project_id, title, content_md, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO notes (user_id, project_id, title, content_md, color, position, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(user_id)
     .bind(project_id)
     .bind(&title)
     .bind(&input.content_md)
+    .bind(postit_color)
+    .bind(next_pos)
     .bind(&now)
     .bind(&now)
     .execute(pool)
@@ -209,6 +236,57 @@ pub async fn create_note(
     }
 
     Ok(note_id)
+}
+
+pub async fn create_note(
+    pool: &SqlitePool,
+    user_id: i64,
+    input: NoteSaveInput,
+) -> Result<i64, AppError> {
+    create_note_with_color(pool, user_id, input, None).await
+}
+
+pub async fn reorder_notes(
+    pool: &SqlitePool,
+    user_id: i64,
+    note_ids: &[i64],
+) -> Result<(), AppError> {
+    if note_ids.is_empty() {
+        return Ok(());
+    }
+    let mut tx = pool.begin().await?;
+    for (idx, &note_id) in note_ids.iter().enumerate() {
+        sqlx::query("UPDATE notes SET position = ? WHERE id = ? AND user_id = ?")
+            .bind(idx as i64)
+            .bind(note_id)
+            .bind(user_id)
+            .execute(&mut *tx)
+            .await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn set_note_color(
+    pool: &SqlitePool,
+    user_id: i64,
+    note_id: i64,
+    color: &str,
+) -> Result<(), AppError> {
+    let clean = normalize_postit_color(Some(color));
+    let now = Utc::now().to_rfc3339();
+    let res =
+        sqlx::query("UPDATE notes SET color = ?, updated_at = ? WHERE id = ? AND user_id = ?")
+            .bind(clean)
+            .bind(&now)
+            .bind(note_id)
+            .bind(user_id)
+            .execute(pool)
+            .await?;
+    if res.rows_affected() == 0 {
+        return Err(AppError::NotFound);
+    }
+    Ok(())
 }
 
 pub async fn update_note(

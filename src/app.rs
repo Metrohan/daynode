@@ -51,6 +51,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/static/app.css", get(web::assets::serve_css))
         .route("/static/app.js", get(web::assets::serve_js))
         .route("/static/highlight.js", get(web::assets::serve_highlight))
+        .route("/static/postit.js", get(web::assets::serve_postit))
         .route("/static/htmx.min.js", get(web::assets::serve_htmx))
         .route("/favicon.svg", get(web::assets::serve_favicon))
         .route("/manifest.json", get(web::assets::serve_manifest))
@@ -111,9 +112,11 @@ pub fn build_router(state: AppState) -> Router {
             "/notes",
             get(note_handlers::notes_index).post(note_handlers::note_create),
         )
+        .route("/notes/reorder", post(note_handlers::notes_reorder))
         .route("/notes/{id}", get(note_handlers::note_editor))
         .route("/notes/{id}/save", post(note_handlers::note_save))
         .route("/notes/{id}/pin", post(note_handlers::note_toggle_pin))
+        .route("/notes/{id}/color", post(note_handlers::note_set_color))
         .route(
             "/notes/{id}/assign-project",
             post(note_handlers::note_assign_project),

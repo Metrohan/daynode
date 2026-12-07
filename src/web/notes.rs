@@ -1,18 +1,21 @@
 use askama::Template;
 use axum::extract::{Form, Path, Query, State};
-use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
+use axum::http::header::{ACCEPT, CONTENT_DISPOSITION, CONTENT_TYPE};
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
+use axum::Json;
 use serde::Deserialize;
+use serde_json::json;
 
 use crate::app::AppState;
 use crate::auth::csrf::{extract_header_csrf, verify_csrf};
 use crate::auth::AuthUser;
 use crate::domain::markdown::render_safe_markdown;
 use crate::domain::note::{
-    assign_note_project, convert_note_to_task, create_note, delete_note, export_note_markdown,
-    get_note_detail, link_task_note, list_notes, toggle_archive_note, toggle_pin_note,
-    unlink_task_note, update_note, NoteCard, NoteDetail, NoteFilter, NoteSaveInput,
+    assign_note_project, convert_note_to_task, create_note_with_color, delete_note,
+    export_note_markdown, get_note_detail, link_task_note, list_notes, reorder_notes,
+    set_note_color, toggle_archive_note, toggle_pin_note, unlink_task_note, update_note, NoteCard,
+    NoteDetail, NoteFilter, NoteSaveInput,
 };
 use crate::domain::project::{list_projects, Project};
 use crate::domain::tag::{list_tags, Tag};
@@ -79,6 +82,19 @@ pub struct CreateNoteForm {
     pub project_id: Option<String>,
     #[serde(default)]
     pub tags_csv: String,
+    pub color: Option<String>,
+    pub return_to: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct ReorderNotesPayload {
+    pub note_ids: Vec<i64>,
+}
+
+#[derive(Deserialize)]
+pub struct NoteColorForm {
+    pub csrf_token: Option<String>,
+    pub color: String,
     pub return_to: Option<String>,
 }
 
@@ -188,7 +204,7 @@ pub async fn note_create(
         .filter(|s| !s.is_empty())
         .and_then(|s| s.parse::<i64>().ok());
 
-    let note_id = create_note(
+    let note_id = create_note_with_color(
         &state.pool,
         user.id,
         NoteSaveInput {
@@ -197,6 +213,7 @@ pub async fn note_create(
             project_id,
             tags_csv: form.tags_csv,
         },
+        form.color.as_deref(),
     )
     .await?;
 
@@ -231,9 +248,51 @@ pub async fn note_assign_project(
 
     assign_note_project(&state.pool, user.id, note_id, project_id).await?;
 
+    let wants_json = headers
+        .get(ACCEPT)
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.contains("application/json"))
+        .unwrap_or(false);
+    if wants_json {
+        return Ok((
+            StatusCode::OK,
+            Json(json!({ "ok": true, "note_id": note_id, "project_id": project_id })),
+        )
+            .into_response());
+    }
+
     let target = match form.return_to.as_deref().map(str::trim) {
         Some(p) if p.starts_with('/') && !p.starts_with("//") => p,
         _ => "/notes",
+    };
+    Ok(Redirect::to(target).into_response())
+}
+
+pub async fn notes_reorder(
+    State(state): State<AppState>,
+    user: AuthUser,
+    headers: HeaderMap,
+    Json(payload): Json<ReorderNotesPayload>,
+) -> Result<Response, AppError> {
+    verify_csrf(&user.csrf_token, extract_header_csrf(&headers))?;
+    reorder_notes(&state.pool, user.id, &payload.note_ids).await?;
+    Ok((StatusCode::OK, Json(json!({ "ok": true }))).into_response())
+}
+
+pub async fn note_set_color(
+    State(state): State<AppState>,
+    user: AuthUser,
+    headers: HeaderMap,
+    Path(note_id): Path<i64>,
+    Form(form): Form<NoteColorForm>,
+) -> Result<Response, AppError> {
+    let provided = extract_header_csrf(&headers).or(form.csrf_token.as_deref());
+    verify_csrf(&user.csrf_token, provided)?;
+    set_note_color(&state.pool, user.id, note_id, &form.color).await?;
+
+    let target = match form.return_to.as_deref().map(str::trim) {
+        Some(p) if p.starts_with('/') && !p.starts_with("//") => p,
+        _ => "/",
     };
     Ok(Redirect::to(target).into_response())
 }
