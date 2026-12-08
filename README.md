@@ -1,32 +1,47 @@
-# Daynode
+# Daynode — Self-hosted task manager and Markdown notes
 
-Lightweight, self-hosted personal task and note workspace inspired by Jotty, TickTick, and Google Keep.
+Daynode is a lightweight workspace for personal tasks, Markdown notes, and weekly planning. Run it on your own computer, home server, or homelab with Docker Compose or a single Rust binary. Your workspace lives in one SQLite database.
 
-Built as a single Rust executable backed by a single SQLite database, engineered specifically for low-resource hardware such as **EVNODE** (Intel Core 2 Duo T7700, 2 GB DDR2, 1 TB HDD, Debian 13, baseline `x86-64` without AVX/SSE4.x).
+Daynode brings a task inbox, a sticky-note board, and a project timeline into one mobile-friendly web app. It uses server-rendered pages with HTMX and can run on older x86-64 hardware.
 
-## Features
+## What you can do
 
-- **Tasks:** Quick capture, Inbox default, Today / Upcoming / Overdue / All / Completed / Project views, Markdown descriptions (sanitized with `ammonia`), due dates & optional times (`Europe/Istanbul` default, configurable), priorities, subtasks, bulk actions, filtering & sorting, and lazy recurring tasks (no background scheduler).
-- **Notes:** Markdown editor with debounced HTMX autosave (600ms) and live sanitized preview, checklists, zero-CDN embedded client-side code syntax highlighting, tags shared with tasks, pinning, archive/restore, task-note links, convert note to task, and `.md` export.
-- **Projects:** Customizable projects with color, description, archive status, and open task counts.
-- **Full-Text Search:** SQLite FTS5 (`tasks_fts` + `notes_fts`) synchronized via database triggers with BM25 ranking.
-- **Security:** First-run `/setup` account lock, Argon2id tuned for low-RAM hardware (`19 MiB`, `p=1`, serialized via semaphore), HttpOnly + SameSite=Lax session cookies (`Secure` over HTTPS), constant-time CSRF verification, login rate limiting, and strict security headers.
-- **Data Ownership:** Online WAL-safe SQLite backup (`VACUUM INTO`), JSON/CSV task export, Markdown note export, and full workspace JSON export/import.
-- **Mobile & PWA:** Responsive layout with mobile bottom navigation, collapsible drawer, light/dark/system themes, `manifest.json`, and static asset service worker.
+- **Manage tasks.** Capture ideas in an inbox, then organize them into projects with due dates, priorities, subtasks, and recurring tasks. Use Today, Upcoming, Overdue, and Completed views to plan the day.
+- **Take Markdown notes.** Use live preview and autosave, pin notes, tag them, link them to tasks, or turn a sticky note into a task.
+- **Plan by week.** Follow projects on a weekly timeline and see dates in a monthly calendar. Google Calendar and ICS integrations are available.
+- **Find and export your work.** Search tasks and notes with SQLite FTS5. Export tasks as JSON or CSV, notes as Markdown, or the full workspace as JSON. Create a live SQLite backup.
+- **Use it on a phone or automate it.** Install the progressive web app where supported, or connect scripts and assistants through a token-authenticated REST API and Python CLI.
 
-## Quick Start (Development)
+## Quick start
 
-```bash
-cp .env.example .env
-cargo run
+### Docker Compose
+
+```sh
+git clone https://github.com/Metrohan/daynode.git
+cd daynode
+docker compose up --build -d
 ```
 
-Open `http://127.0.0.1:8080` to complete initial account setup at `/setup`.
+Open [http://127.0.0.1:8080/setup](http://127.0.0.1:8080/setup) to create your account. Compose binds to localhost by default and keeps your database in a named Docker volume. For a reverse proxy or remote access, see the [deployment guide](docs/DEPLOYMENT.md).
+
+### Build and run with Rust
+
+```sh
+git clone https://github.com/Metrohan/daynode.git
+cd daynode
+cp .env.example .env
+cargo run --locked
+```
+
+Open [http://127.0.0.1:8080/setup](http://127.0.0.1:8080/setup). With the example configuration, the database lives at `data/daynode.db`.
 
 ## Documentation
 
-- [Architecture & Design Decisions](docs/ARCHITECTURE.md)
-- [Installation & Deployment (Docker, systemd, EVNODE)](docs/DEPLOYMENT.md)
-- [Backup, Restoration & Data Portability](docs/BACKUP.md)
-- [Benchmarks & Performance Profiling](docs/BENCHMARKS.md)
-- [Development Roadmap](docs/ROADMAP.md)
+- [Installation with Docker or systemd](docs/DEPLOYMENT.md)
+- [Backups, restore, and data export](docs/BACKUP.md)
+- [REST API, Python CLI, and second-brain integration](docs/AGENTS_AND_SECOND_BRAIN.md)
+- [Architecture and design decisions](docs/ARCHITECTURE.md)
+- [Benchmarks and performance](docs/BENCHMARKS.md)
+- [Roadmap](docs/ROADMAP.md)
+
+Daynode uses [htmx 2.0.4](https://github.com/bigskysoftware/htmx/tree/v2.0.4), distributed under the [Zero-Clause BSD license](https://github.com/bigskysoftware/htmx/blob/v2.0.4/LICENSE).
