@@ -6,6 +6,18 @@ Daynode brings a task inbox, a sticky-note board, and a project timeline into on
 
 ![Daynode dashboard showing project priorities, sticky notes, and today's tasks](docs/screenshots/dashboard.png)
 
+## Try Daynode
+
+Use the [prebuilt Docker image](https://github.com/Metrohan/daynode/releases/tag/v0.1.0) on an x86-64 Linux host with Docker:
+
+```sh
+curl -fLO https://github.com/Metrohan/daynode/releases/download/v0.1.0/daynode-0.1.0-linux-amd64.docker.tar.gz
+docker load -i daynode-0.1.0-linux-amd64.docker.tar.gz
+docker run -d --name daynode -p 127.0.0.1:8080:8080 -v daynode_data:/data daynode:0.1.0
+```
+
+Open [the setup page](http://127.0.0.1:8080/setup), create an account, then add a Post-it on **Home** and a task in **Inbox**. The image and its SHA-256 checksum are available in the release. If you use another architecture, see [the source build](#build-and-run-with-rust).
+
 ## What you can do
 
 - **Manage tasks.** Capture ideas in an inbox, then organize them into projects with due dates, priorities, subtasks, and recurring tasks. Use Today, Upcoming, Overdue, and Completed views to plan the day.
@@ -35,7 +47,7 @@ Choose a color, add the note, and see it appear on the board.
 
 ## Quick start
 
-### Docker Compose
+### Build with Docker Compose
 
 ```sh
 git clone https://github.com/Metrohan/daynode.git
@@ -65,4 +77,4 @@ Open [http://127.0.0.1:8080/setup](http://127.0.0.1:8080/setup). With the exampl
 - [Benchmarks and performance](docs/BENCHMARKS.md)
 - [Roadmap](docs/ROADMAP.md)
 
-Daynode uses [htmx 2.0.4](https://github.com/bigskysoftware/htmx/tree/v2.0.4), distributed under the [Zero-Clause BSD license](https://github.com/bigskysoftware/htmx/blob/v2.0.4/LICENSE).
+Daynode is available under the [MIT License](LICENSE). It uses [htmx 2.0.4](https://github.com/bigskysoftware/htmx/tree/v2.0.4), distributed under the [Zero-Clause BSD license](https://github.com/bigskysoftware/htmx/blob/v2.0.4/LICENSE).
