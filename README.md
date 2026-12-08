@@ -4,6 +4,8 @@ Daynode is a lightweight workspace for personal tasks, Markdown notes, and weekl
 
 Daynode brings a task inbox, a sticky-note board, and a project timeline into one mobile-friendly web app. It uses server-rendered pages with HTMX and can run on older x86-64 hardware.
 
+![Daynode dashboard showing project priorities, sticky notes, and today's tasks](docs/screenshots/dashboard.png)
+
 ## What you can do
 
 - **Manage tasks.** Capture ideas in an inbox, then organize them into projects with due dates, priorities, subtasks, and recurring tasks. Use Today, Upcoming, Overdue, and Completed views to plan the day.
@@ -11,6 +13,25 @@ Daynode brings a task inbox, a sticky-note board, and a project timeline into on
 - **Plan by week.** Follow projects on a weekly timeline and see dates in a monthly calendar. Google Calendar and ICS integrations are available.
 - **Find and export your work.** Search tasks and notes with SQLite FTS5. Export tasks as JSON or CSV, notes as Markdown, or the full workspace as JSON. Create a live SQLite backup.
 - **Use it on a phone or automate it.** Install the progressive web app where supported, or connect scripts and assistants through a token-authenticated REST API and Python CLI.
+
+## Screenshots and demo
+
+### Capture an idea with Quick Post-it
+
+Choose a color, add the note, and see it appear on the board.
+
+![A mint Quick Post-it is created and appears on the Daynode board](docs/screenshots/quick-post-it.gif)
+
+| Weekly timeline | Markdown note editor |
+| --- | --- |
+| [![Weekly project timeline with scheduled focus blocks](docs/screenshots/weekly-timeline.png)](docs/screenshots/weekly-timeline.png) | [![Markdown checklist editor and live preview](docs/screenshots/markdown-editor.png)](docs/screenshots/markdown-editor.png) |
+
+<details>
+<summary>Mobile notes in dark mode</summary>
+
+<img src="docs/screenshots/mobile-notes.png" width="300" alt="Daynode on a phone showing dark-mode sticky notes and bottom navigation">
+
+</details>
 
 ## Quick start
 
