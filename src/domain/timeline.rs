@@ -285,6 +285,128 @@ pub async fn move_timeline_block(
     Ok(())
 }
 
+pub struct UpdateTimelineBlockInput {
+    pub project_id: Option<i64>,
+    pub block_date: Option<String>,
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
+    pub clear_times: bool,
+    pub title: Option<String>,
+}
+
+pub async fn update_timeline_block(
+    pool: &SqlitePool,
+    user_id: i64,
+    block_id: i64,
+    input: UpdateTimelineBlockInput,
+) -> Result<TimelineBlock, AppError> {
+    let row = sqlx::query(
+        "SELECT id, project_id, block_date, start_time, end_time, title
+         FROM timeline_blocks
+         WHERE id = ? AND user_id = ?",
+    )
+    .bind(block_id)
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await?;
+
+    let Some(row) = row else {
+        return Err(AppError::NotFound);
+    };
+
+    let current_project_id: i64 = row.try_get("project_id")?;
+    let current_date: String = row.try_get("block_date")?;
+    let current_start: Option<String> = row.try_get("start_time")?;
+    let current_end: Option<String> = row.try_get("end_time")?;
+    let current_title: String = row.try_get("title")?;
+
+    let project_id = match input.project_id {
+        Some(pid) => {
+            let exists: Option<i64> =
+                sqlx::query_scalar("SELECT id FROM projects WHERE id = ? AND user_id = ?")
+                    .bind(pid)
+                    .bind(user_id)
+                    .fetch_optional(pool)
+                    .await?;
+            if exists.is_none() {
+                return Err(AppError::BadRequest(
+                    "Selected project not found.".to_string(),
+                ));
+            }
+            pid
+        }
+        None => current_project_id,
+    };
+
+    let block_date = match input.block_date {
+        Some(ref d) => normalize_due_date(Some(d))
+            .map_err(AppError::BadRequest)?
+            .ok_or_else(|| AppError::BadRequest("Block date is required.".to_string()))?,
+        None => current_date,
+    };
+
+    let (start_time, end_time) = if input.clear_times {
+        (None, None)
+    } else {
+        let st = match input.start_time {
+            Some(ref s) => normalize_due_time(Some(s)).map_err(AppError::BadRequest)?,
+            None => current_start,
+        };
+        let et = match input.end_time {
+            Some(ref e) => normalize_due_time(Some(e)).map_err(AppError::BadRequest)?,
+            None => current_end,
+        };
+        (st, et)
+    };
+
+    let title = match input.title {
+        Some(t) => {
+            let trimmed = t.trim().to_string();
+            if trimmed.chars().count() > 160 {
+                return Err(AppError::BadRequest(
+                    "Block focus note must be 160 characters or less.".to_string(),
+                ));
+            }
+            trimmed
+        }
+        None => current_title,
+    };
+
+    let now = Utc::now().to_rfc3339();
+    sqlx::query(
+        "UPDATE timeline_blocks
+         SET project_id = ?, block_date = ?, start_time = ?, end_time = ?, title = ?, updated_at = ?
+         WHERE id = ? AND user_id = ?",
+    )
+    .bind(project_id)
+    .bind(&block_date)
+    .bind(&start_time)
+    .bind(&end_time)
+    .bind(&title)
+    .bind(&now)
+    .bind(block_id)
+    .bind(user_id)
+    .execute(pool)
+    .await?;
+
+    let proj_row = sqlx::query("SELECT name, color FROM projects WHERE id = ? AND user_id = ?")
+        .bind(project_id)
+        .bind(user_id)
+        .fetch_one(pool)
+        .await?;
+
+    Ok(TimelineBlock {
+        id: block_id,
+        project_id,
+        project_name: proj_row.try_get("name")?,
+        project_color: proj_row.try_get("color")?,
+        block_date,
+        start_time,
+        end_time,
+        title,
+    })
+}
+
 pub async fn delete_timeline_block(
     pool: &SqlitePool,
     user_id: i64,

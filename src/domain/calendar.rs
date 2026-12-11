@@ -257,6 +257,102 @@ pub async fn create_calendar_event(
     Ok(res.last_insert_rowid())
 }
 
+pub struct UpdateCalendarEventInput {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub event_date: Option<String>,
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
+    pub clear_times: bool,
+}
+
+pub async fn update_calendar_event(
+    pool: &SqlitePool,
+    user_id: i64,
+    event_id: i64,
+    input: UpdateCalendarEventInput,
+) -> Result<(), AppError> {
+    let row = sqlx::query(
+        "SELECT title, description, event_date, start_time, end_time
+         FROM calendar_events
+         WHERE id = ? AND user_id = ?",
+    )
+    .bind(event_id)
+    .bind(user_id)
+    .fetch_optional(pool)
+    .await?;
+
+    let Some(row) = row else {
+        return Err(AppError::NotFound);
+    };
+
+    let current_title: String = row.try_get("title")?;
+    let current_desc: String = row.try_get("description")?;
+    let current_date: String = row.try_get("event_date")?;
+    let current_start: Option<String> = row.try_get("start_time")?;
+    let current_end: Option<String> = row.try_get("end_time")?;
+
+    let title = match input.title {
+        Some(t) => {
+            let trimmed = t.trim().to_string();
+            if trimmed.is_empty() || trimmed.chars().count() > 200 {
+                return Err(AppError::BadRequest(
+                    "Event title must be between 1 and 200 characters.".to_string(),
+                ));
+            }
+            trimmed
+        }
+        None => current_title,
+    };
+
+    let description = match input.description {
+        Some(d) => d.trim().to_string(),
+        None => current_desc,
+    };
+
+    let date = match input.event_date {
+        Some(ref d) => normalize_due_date(Some(d))
+            .map_err(AppError::BadRequest)?
+            .ok_or_else(|| AppError::BadRequest("Event date is required.".to_string()))?,
+        None => current_date,
+    };
+
+    let (start, end) = if input.clear_times {
+        (None, None)
+    } else {
+        let s = match input.start_time {
+            Some(ref st) => normalize_due_time(Some(st)).map_err(AppError::BadRequest)?,
+            None => current_start,
+        };
+        let e = match input.end_time {
+            Some(ref et) => normalize_due_time(Some(et)).map_err(AppError::BadRequest)?,
+            None => current_end,
+        };
+        (s, e)
+    };
+    let is_all_day = if start.is_none() { 1 } else { 0 };
+    let now = Utc::now().to_rfc3339();
+
+    sqlx::query(
+        "UPDATE calendar_events
+         SET title = ?, description = ?, event_date = ?, start_time = ?, end_time = ?, is_all_day = ?, updated_at = ?
+         WHERE id = ? AND user_id = ?",
+    )
+    .bind(&title)
+    .bind(&description)
+    .bind(&date)
+    .bind(&start)
+    .bind(&end)
+    .bind(is_all_day)
+    .bind(&now)
+    .bind(event_id)
+    .bind(user_id)
+    .execute(pool)
+    .await?;
+
+    Ok(())
+}
+
 pub async fn delete_calendar_event(
     pool: &SqlitePool,
     user_id: i64,

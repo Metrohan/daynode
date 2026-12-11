@@ -2,23 +2,36 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use crate::app::AppState;
 use crate::auth::ApiUser;
-use crate::domain::note::{
-    assign_note_project, create_note, get_note_detail, list_notes, update_note, NoteFilter,
-    NoteSaveInput,
+use crate::domain::calendar::{
+    build_month_calendar, create_calendar_event, delete_calendar_event, update_calendar_event,
+    UpdateCalendarEventInput,
 };
-use crate::domain::project::{create_project, list_projects, set_project_priority, ProjectInput};
+use crate::domain::note::{
+    assign_note_project, create_note, delete_note, get_note_detail, link_task_note, list_notes,
+    set_note_color, toggle_archive_note, toggle_pin_note, unlink_task_note, update_note,
+    NoteFilter, NoteSaveInput,
+};
+use crate::domain::project::{
+    create_project, delete_project, get_project, list_projects, set_project_priority,
+    toggle_archive_project, update_project, ProjectInput,
+};
 use crate::domain::search::search_workspace;
 use crate::domain::task::{
-    create_task, list_tasks, toggle_task_complete, CreateTaskInput, TaskFilter, TaskSort, TaskView,
+    add_subtask, create_task, delete_subtask, delete_task, get_task_detail, list_tasks,
+    toggle_subtask, toggle_task_complete, update_task, CreateTaskInput, TaskFilter, TaskSort,
+    TaskView, UpdateTaskInput,
 };
 use crate::domain::time::{today_in_tz, today_str_in_tz};
-use crate::domain::timeline::{create_timeline_block, get_week_timeline, CreateTimelineBlockInput};
+use crate::domain::timeline::{
+    create_timeline_block, delete_timeline_block, get_week_timeline, update_timeline_block,
+    CreateTimelineBlockInput, UpdateTimelineBlockInput,
+};
 use crate::error::AppError;
 
 #[derive(Serialize)]
@@ -74,9 +87,14 @@ pub struct ApiCreateProject {
     pub priority: i64,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 pub struct ApiPatchProject {
-    pub priority: i64,
+    pub name: Option<String>,
+    pub description: Option<String>,
+    pub color: Option<String>,
+    pub icon: Option<String>,
+    pub priority: Option<i64>,
+    pub is_archived: Option<bool>,
 }
 
 #[derive(Deserialize, Default)]
@@ -99,6 +117,25 @@ pub struct ApiCreateTask {
 }
 
 #[derive(Deserialize, Default)]
+pub struct ApiPatchTask {
+    pub title: Option<String>,
+    pub description_md: Option<String>,
+    pub project_id: Option<i64>,
+    pub unassign_project: Option<bool>,
+    pub priority: Option<i64>,
+    pub due_date: Option<String>,
+    pub clear_due_date: Option<bool>,
+    pub due_time: Option<String>,
+    pub clear_due_time: Option<bool>,
+    pub tags: Option<Vec<String>>,
+}
+
+#[derive(Deserialize)]
+pub struct ApiCreateSubtask {
+    pub title: String,
+}
+
+#[derive(Deserialize, Default)]
 pub struct ApiNotesQuery {
     pub project_id: Option<i64>,
     pub unassigned: Option<bool>,
@@ -117,13 +154,21 @@ pub struct ApiCreateNote {
     pub tags: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 pub struct ApiPatchNote {
     pub title: Option<String>,
     pub content_md: Option<String>,
     pub project_id: Option<i64>,
     pub unassign_project: Option<bool>,
     pub tags: Option<Vec<String>>,
+    pub is_pinned: Option<bool>,
+    pub is_archived: Option<bool>,
+    pub color: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct ApiLinkTaskNote {
+    pub task_id: i64,
 }
 
 #[derive(Deserialize, Default)]
@@ -139,6 +184,41 @@ pub struct ApiCreateTimelineBlock {
     pub end_time: Option<String>,
     #[serde(default)]
     pub title: String,
+}
+
+#[derive(Deserialize, Default)]
+pub struct ApiPatchTimelineBlock {
+    pub project_id: Option<i64>,
+    pub block_date: Option<String>,
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
+    pub clear_times: Option<bool>,
+    pub title: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+pub struct ApiCalendarQuery {
+    pub month: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct ApiCreateCalendarEvent {
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+    pub event_date: String,
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+pub struct ApiPatchCalendarEvent {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub event_date: Option<String>,
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
+    pub clear_times: Option<bool>,
 }
 
 #[derive(Deserialize, Default)]
@@ -170,6 +250,8 @@ pub async fn me(user: ApiUser) -> Response {
     )
         .into_response()
 }
+
+// ---------- Projects ----------
 
 pub async fn projects_list(
     State(state): State<AppState>,
@@ -222,9 +304,64 @@ pub async fn projects_patch(
     Path(project_id): Path<i64>,
     Json(body): Json<ApiPatchProject>,
 ) -> Result<Response, ApiJsonError> {
-    set_project_priority(&state.pool, user.id, project_id, body.priority).await?;
-    Ok((StatusCode::OK, Json(json!({ "ok": true }))).into_response())
+    let Some(existing) = get_project(&state.pool, user.id, project_id).await? else {
+        return Err(ApiJsonError(AppError::NotFound));
+    };
+
+    let only_priority = body.name.is_none()
+        && body.description.is_none()
+        && body.color.is_none()
+        && body.icon.is_none()
+        && body.is_archived.is_none();
+
+    if only_priority {
+        if let Some(prio) = body.priority {
+            set_project_priority(&state.pool, user.id, project_id, prio).await?;
+        }
+        return Ok((StatusCode::OK, Json(json!({ "ok": true, "id": project_id }))).into_response());
+    }
+
+    let has_meta = body.name.is_some()
+        || body.description.is_some()
+        || body.color.is_some()
+        || body.icon.is_some()
+        || body.priority.is_some();
+
+    if has_meta {
+        update_project(
+            &state.pool,
+            user.id,
+            project_id,
+            ProjectInput {
+                name: body.name.unwrap_or(existing.name),
+                description: body.description.unwrap_or(existing.description),
+                color: body.color.unwrap_or(existing.color),
+                icon: body.icon.unwrap_or(existing.icon),
+                priority: body.priority.unwrap_or(existing.priority),
+            },
+        )
+        .await?;
+    }
+
+    if let Some(want_archived) = body.is_archived {
+        if want_archived != existing.is_archived {
+            toggle_archive_project(&state.pool, user.id, project_id).await?;
+        }
+    }
+
+    Ok((StatusCode::OK, Json(json!({ "ok": true, "id": project_id }))).into_response())
 }
+
+pub async fn projects_delete(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(project_id): Path<i64>,
+) -> Result<Response, ApiJsonError> {
+    delete_project(&state.pool, user.id, project_id).await?;
+    Ok((StatusCode::OK, Json(json!({ "ok": true, "id": project_id }))).into_response())
+}
+
+// ---------- Tasks & Subtasks ----------
 
 pub async fn tasks_list(
     State(state): State<AppState>,
@@ -276,6 +413,61 @@ pub async fn tasks_list(
     Ok((StatusCode::OK, Json(json!({ "tasks": out }))).into_response())
 }
 
+pub async fn tasks_get(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(task_id): Path<i64>,
+) -> Result<Response, ApiJsonError> {
+    let Some(t) = get_task_detail(&state.pool, user.id, task_id).await? else {
+        return Err(ApiJsonError(AppError::NotFound));
+    };
+
+    let tags: Vec<String> = t
+        .tags_csv
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let subtasks: Vec<_> = t
+        .subtasks
+        .into_iter()
+        .map(|s| {
+            json!({
+                "id": s.id,
+                "task_id": s.task_id,
+                "title": s.title,
+                "is_completed": s.is_completed
+            })
+        })
+        .collect();
+    let linked_notes: Vec<_> = t
+        .linked_notes
+        .into_iter()
+        .map(|n| json!({ "id": n.id, "title": n.title }))
+        .collect();
+
+    Ok((
+        StatusCode::OK,
+        Json(json!({
+            "id": t.id,
+            "project_id": t.project_id,
+            "title": t.title,
+            "description_md": t.description_md,
+            "priority": t.priority,
+            "due_date": t.due_date,
+            "due_time": t.due_time,
+            "is_completed": t.is_completed,
+            "completed_at": t.completed_at,
+            "tags": tags,
+            "subtasks": subtasks,
+            "linked_notes": linked_notes,
+            "created_at": t.created_at,
+            "updated_at": t.updated_at
+        })),
+    )
+        .into_response())
+}
+
 pub async fn tasks_create(
     State(state): State<AppState>,
     user: ApiUser,
@@ -297,6 +489,65 @@ pub async fn tasks_create(
     Ok((StatusCode::CREATED, Json(json!({ "id": id }))).into_response())
 }
 
+pub async fn tasks_patch(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(task_id): Path<i64>,
+    Json(body): Json<ApiPatchTask>,
+) -> Result<Response, ApiJsonError> {
+    let Some(existing) = get_task_detail(&state.pool, user.id, task_id).await? else {
+        return Err(ApiJsonError(AppError::NotFound));
+    };
+
+    let project_id = if body.unassign_project.unwrap_or(false) {
+        None
+    } else {
+        body.project_id.or(existing.project_id)
+    };
+
+    let due_date = if body.clear_due_date.unwrap_or(false) {
+        None
+    } else {
+        body.due_date.or(existing.due_date)
+    };
+
+    let due_time = if body.clear_due_time.unwrap_or(false) || body.clear_due_date.unwrap_or(false) {
+        None
+    } else {
+        body.due_time.or(existing.due_time)
+    };
+
+    let tags_csv = body.tags.map(|t| t.join(","));
+
+    update_task(
+        &state.pool,
+        user.id,
+        task_id,
+        UpdateTaskInput {
+            title: body.title.unwrap_or(existing.title),
+            description_md: body.description_md.unwrap_or(existing.description_md),
+            project_id,
+            priority: body.priority.unwrap_or(existing.priority),
+            due_date,
+            due_time,
+            tags_csv,
+            recurrence: None,
+        },
+    )
+    .await?;
+
+    Ok((StatusCode::OK, Json(json!({ "ok": true, "id": task_id }))).into_response())
+}
+
+pub async fn tasks_delete(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(task_id): Path<i64>,
+) -> Result<Response, ApiJsonError> {
+    delete_task(&state.pool, user.id, task_id).await?;
+    Ok((StatusCode::OK, Json(json!({ "ok": true, "id": task_id }))).into_response())
+}
+
 pub async fn tasks_toggle(
     State(state): State<AppState>,
     user: ApiUser,
@@ -309,6 +560,48 @@ pub async fn tasks_toggle(
     )
         .into_response())
 }
+
+pub async fn subtasks_create(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(task_id): Path<i64>,
+    Json(body): Json<ApiCreateSubtask>,
+) -> Result<Response, ApiJsonError> {
+    let id = add_subtask(&state.pool, user.id, task_id, &body.title).await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(json!({ "id": id, "task_id": task_id })),
+    )
+        .into_response())
+}
+
+pub async fn subtasks_toggle(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(subtask_id): Path<i64>,
+) -> Result<Response, ApiJsonError> {
+    let task_id = toggle_subtask(&state.pool, user.id, subtask_id).await?;
+    Ok((
+        StatusCode::OK,
+        Json(json!({ "ok": true, "id": subtask_id, "task_id": task_id })),
+    )
+        .into_response())
+}
+
+pub async fn subtasks_delete(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(subtask_id): Path<i64>,
+) -> Result<Response, ApiJsonError> {
+    let task_id = delete_subtask(&state.pool, user.id, subtask_id).await?;
+    Ok((
+        StatusCode::OK,
+        Json(json!({ "ok": true, "id": subtask_id, "task_id": task_id })),
+    )
+        .into_response())
+}
+
+// ---------- Notes ----------
 
 pub async fn notes_list(
     State(state): State<AppState>,
@@ -345,6 +638,45 @@ pub async fn notes_list(
     Ok((StatusCode::OK, Json(json!({ "notes": out }))).into_response())
 }
 
+pub async fn notes_get(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(note_id): Path<i64>,
+) -> Result<Response, ApiJsonError> {
+    let Some(n) = get_note_detail(&state.pool, user.id, note_id).await? else {
+        return Err(ApiJsonError(AppError::NotFound));
+    };
+
+    let linked_tasks: Vec<_> = n
+        .linked_tasks
+        .into_iter()
+        .map(|t| {
+            json!({
+                "id": t.id,
+                "title": t.title,
+                "is_completed": t.is_completed
+            })
+        })
+        .collect();
+
+    Ok((
+        StatusCode::OK,
+        Json(json!({
+            "id": n.id,
+            "project_id": n.project_id,
+            "title": n.title,
+            "content_md": n.content_md,
+            "is_pinned": n.is_pinned,
+            "is_archived": n.is_archived,
+            "tags": n.tags,
+            "linked_tasks": linked_tasks,
+            "created_at": n.created_at,
+            "updated_at": n.updated_at
+        })),
+    )
+        .into_response())
+}
+
 pub async fn notes_create(
     State(state): State<AppState>,
     user: ApiUser,
@@ -374,38 +706,94 @@ pub async fn notes_patch(
         return Err(ApiJsonError(AppError::NotFound));
     };
 
-    if body.title.is_none() && body.content_md.is_none() && body.tags.is_none() {
+    let has_content_edit = body.title.is_some() || body.content_md.is_some() || body.tags.is_some();
+    let has_project_edit = body.project_id.is_some() || body.unassign_project.unwrap_or(false);
+
+    if has_content_edit {
+        let project_id = if body.unassign_project.unwrap_or(false) {
+            None
+        } else {
+            body.project_id.or(existing.project_id)
+        };
+        let tags_csv = body.tags.map(|t| t.join(",")).unwrap_or(existing.tags_csv);
+
+        update_note(
+            &state.pool,
+            user.id,
+            note_id,
+            NoteSaveInput {
+                title: body.title.unwrap_or(existing.title),
+                content_md: body.content_md.unwrap_or(existing.content_md),
+                project_id,
+                tags_csv,
+            },
+        )
+        .await?;
+    } else if has_project_edit {
         let target_proj = if body.unassign_project.unwrap_or(false) {
             None
         } else {
             body.project_id.or(existing.project_id)
         };
         assign_note_project(&state.pool, user.id, note_id, target_proj).await?;
-        return Ok((StatusCode::OK, Json(json!({ "ok": true, "id": note_id }))).into_response());
     }
 
-    let project_id = if body.unassign_project.unwrap_or(false) {
-        None
-    } else {
-        body.project_id.or(existing.project_id)
-    };
-    let tags_csv = body.tags.map(|t| t.join(",")).unwrap_or(existing.tags_csv);
+    if let Some(want_pinned) = body.is_pinned {
+        if want_pinned != existing.is_pinned {
+            toggle_pin_note(&state.pool, user.id, note_id).await?;
+        }
+    }
 
-    update_note(
-        &state.pool,
-        user.id,
-        note_id,
-        NoteSaveInput {
-            title: body.title.unwrap_or(existing.title),
-            content_md: body.content_md.unwrap_or(existing.content_md),
-            project_id,
-            tags_csv,
-        },
-    )
-    .await?;
+    if let Some(want_archived) = body.is_archived {
+        if want_archived != existing.is_archived {
+            toggle_archive_note(&state.pool, user.id, note_id).await?;
+        }
+    }
+
+    if let Some(ref color) = body.color {
+        set_note_color(&state.pool, user.id, note_id, color).await?;
+    }
 
     Ok((StatusCode::OK, Json(json!({ "ok": true, "id": note_id }))).into_response())
 }
+
+pub async fn notes_delete(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(note_id): Path<i64>,
+) -> Result<Response, ApiJsonError> {
+    delete_note(&state.pool, user.id, note_id).await?;
+    Ok((StatusCode::OK, Json(json!({ "ok": true, "id": note_id }))).into_response())
+}
+
+pub async fn notes_link_task(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(note_id): Path<i64>,
+    Json(body): Json<ApiLinkTaskNote>,
+) -> Result<Response, ApiJsonError> {
+    link_task_note(&state.pool, user.id, body.task_id, note_id).await?;
+    Ok((
+        StatusCode::OK,
+        Json(json!({ "ok": true, "note_id": note_id, "task_id": body.task_id })),
+    )
+        .into_response())
+}
+
+pub async fn notes_unlink_task(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path((note_id, task_id)): Path<(i64, i64)>,
+) -> Result<Response, ApiJsonError> {
+    unlink_task_note(&state.pool, user.id, task_id, note_id).await?;
+    Ok((
+        StatusCode::OK,
+        Json(json!({ "ok": true, "note_id": note_id, "task_id": task_id })),
+    )
+        .into_response())
+}
+
+// ---------- Timeline ----------
 
 pub async fn timeline_get(
     State(state): State<AppState>,
@@ -477,6 +865,180 @@ pub async fn timeline_create_block(
     .await?;
     Ok((StatusCode::CREATED, Json(json!({ "id": id }))).into_response())
 }
+
+pub async fn timeline_patch_block(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(block_id): Path<i64>,
+    Json(body): Json<ApiPatchTimelineBlock>,
+) -> Result<Response, ApiJsonError> {
+    let updated = update_timeline_block(
+        &state.pool,
+        user.id,
+        block_id,
+        UpdateTimelineBlockInput {
+            project_id: body.project_id,
+            block_date: body.block_date,
+            start_time: body.start_time,
+            end_time: body.end_time,
+            clear_times: body.clear_times.unwrap_or(false),
+            title: body.title,
+        },
+    )
+    .await?;
+
+    Ok((
+        StatusCode::OK,
+        Json(json!({
+            "ok": true,
+            "block": {
+                "id": updated.id,
+                "project_id": updated.project_id,
+                "project_name": updated.project_name,
+                "block_date": updated.block_date,
+                "start_time": updated.start_time,
+                "end_time": updated.end_time,
+                "title": updated.title
+            }
+        })),
+    )
+        .into_response())
+}
+
+pub async fn timeline_delete_block(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(block_id): Path<i64>,
+) -> Result<Response, ApiJsonError> {
+    delete_timeline_block(&state.pool, user.id, block_id).await?;
+    Ok((StatusCode::OK, Json(json!({ "ok": true, "id": block_id }))).into_response())
+}
+
+// ---------- Calendar ----------
+
+pub async fn calendar_get(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Query(query): Query<ApiCalendarQuery>,
+) -> Result<Response, ApiJsonError> {
+    let today = today_in_tz(&user.timezone);
+    let (year, month) = match query.month.as_deref().map(str::trim) {
+        Some(s) if !s.is_empty() => {
+            let parts: Vec<&str> = s.split('-').collect();
+            if parts.len() != 2 {
+                return Err(ApiJsonError(AppError::BadRequest(
+                    "Month must be formatted as YYYY-MM.".to_string(),
+                )));
+            }
+            let y: i32 = parts[0].parse().map_err(|_| {
+                ApiJsonError(AppError::BadRequest(
+                    "Invalid year in month parameter.".to_string(),
+                ))
+            })?;
+            let m: u32 = parts[1].parse().map_err(|_| {
+                ApiJsonError(AppError::BadRequest(
+                    "Invalid month in month parameter.".to_string(),
+                ))
+            })?;
+            (y, m)
+        }
+        _ => (today.year(), today.month()),
+    };
+
+    let cal = build_month_calendar(&state.pool, user.id, year, month, today).await?;
+    let days: Vec<_> = cal
+        .cells
+        .into_iter()
+        .filter(|c| c.in_month)
+        .map(|c| {
+            let items: Vec<_> = c
+                .items
+                .into_iter()
+                .map(|it| {
+                    json!({
+                        "kind": it.kind,
+                        "id": it.id,
+                        "title": it.title,
+                        "time_label": it.time_label,
+                        "color": it.color,
+                        "source": it.source
+                    })
+                })
+                .collect();
+            json!({
+                "date": c.date_str,
+                "is_today": c.is_today,
+                "items": items
+            })
+        })
+        .collect();
+
+    Ok((
+        StatusCode::OK,
+        Json(json!({
+            "year": cal.year,
+            "month": cal.month,
+            "month_label": cal.month_label,
+            "days": days
+        })),
+    )
+        .into_response())
+}
+
+pub async fn calendar_create_event(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Json(body): Json<ApiCreateCalendarEvent>,
+) -> Result<Response, ApiJsonError> {
+    let id = create_calendar_event(
+        &state.pool,
+        user.id,
+        &body.title,
+        &body.description,
+        &body.event_date,
+        body.start_time.as_deref(),
+        body.end_time.as_deref(),
+        "local",
+        None,
+        None,
+    )
+    .await?;
+    Ok((StatusCode::CREATED, Json(json!({ "id": id }))).into_response())
+}
+
+pub async fn calendar_patch_event(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(event_id): Path<i64>,
+    Json(body): Json<ApiPatchCalendarEvent>,
+) -> Result<Response, ApiJsonError> {
+    update_calendar_event(
+        &state.pool,
+        user.id,
+        event_id,
+        UpdateCalendarEventInput {
+            title: body.title,
+            description: body.description,
+            event_date: body.event_date,
+            start_time: body.start_time,
+            end_time: body.end_time,
+            clear_times: body.clear_times.unwrap_or(false),
+        },
+    )
+    .await?;
+    Ok((StatusCode::OK, Json(json!({ "ok": true, "id": event_id }))).into_response())
+}
+
+pub async fn calendar_delete_event(
+    State(state): State<AppState>,
+    user: ApiUser,
+    Path(event_id): Path<i64>,
+) -> Result<Response, ApiJsonError> {
+    delete_calendar_event(&state.pool, user.id, event_id).await?;
+    Ok((StatusCode::OK, Json(json!({ "ok": true, "id": event_id }))).into_response())
+}
+
+// ---------- Search ----------
 
 pub async fn search(
     State(state): State<AppState>,

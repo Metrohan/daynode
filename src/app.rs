@@ -5,7 +5,7 @@ use axum::extract::Request;
 use axum::http::HeaderValue;
 use axum::middleware::{self, Next};
 use axum::response::Response;
-use axum::routing::{get, patch, post};
+use axum::routing::{delete, get, patch, post};
 use axum::Router;
 use sqlx::SqlitePool;
 use tower_http::compression::CompressionLayer;
@@ -190,24 +190,73 @@ pub fn build_router(state: AppState) -> Router {
             "/api/v1/projects",
             get(api_handlers::projects_list).post(api_handlers::projects_create),
         )
-        .route("/api/v1/projects/{id}", patch(api_handlers::projects_patch))
+        .route(
+            "/api/v1/projects/{id}",
+            patch(api_handlers::projects_patch).delete(api_handlers::projects_delete),
+        )
         .route(
             "/api/v1/tasks",
             get(api_handlers::tasks_list).post(api_handlers::tasks_create),
+        )
+        .route(
+            "/api/v1/tasks/{id}",
+            get(api_handlers::tasks_get)
+                .patch(api_handlers::tasks_patch)
+                .delete(api_handlers::tasks_delete),
         )
         .route(
             "/api/v1/tasks/{id}/toggle",
             post(api_handlers::tasks_toggle),
         )
         .route(
+            "/api/v1/tasks/{id}/subtasks",
+            post(api_handlers::subtasks_create),
+        )
+        .route(
+            "/api/v1/subtasks/{id}/toggle",
+            post(api_handlers::subtasks_toggle),
+        )
+        .route(
+            "/api/v1/subtasks/{id}",
+            delete(api_handlers::subtasks_delete),
+        )
+        .route(
             "/api/v1/notes",
             get(api_handlers::notes_list).post(api_handlers::notes_create),
         )
-        .route("/api/v1/notes/{id}", patch(api_handlers::notes_patch))
+        .route(
+            "/api/v1/notes/{id}",
+            get(api_handlers::notes_get)
+                .patch(api_handlers::notes_patch)
+                .delete(api_handlers::notes_delete),
+        )
+        .route(
+            "/api/v1/notes/{id}/links",
+            post(api_handlers::notes_link_task),
+        )
+        .route(
+            "/api/v1/notes/{id}/links/{task_id}",
+            delete(api_handlers::notes_unlink_task),
+        )
         .route("/api/v1/timeline", get(api_handlers::timeline_get))
         .route(
             "/api/v1/timeline/blocks",
             post(api_handlers::timeline_create_block),
+        )
+        .route(
+            "/api/v1/timeline/blocks/{id}",
+            patch(api_handlers::timeline_patch_block)
+                .delete(api_handlers::timeline_delete_block),
+        )
+        .route("/api/v1/calendar", get(api_handlers::calendar_get))
+        .route(
+            "/api/v1/calendar/events",
+            post(api_handlers::calendar_create_event),
+        )
+        .route(
+            "/api/v1/calendar/events/{id}",
+            patch(api_handlers::calendar_patch_event)
+                .delete(api_handlers::calendar_delete_event),
         )
         .route("/api/v1/search", get(api_handlers::search))
         .route(

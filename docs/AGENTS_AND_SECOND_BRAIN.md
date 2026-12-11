@@ -28,12 +28,15 @@ python3 ~/Desktop/Projects/daynode/scripts/daynode_cli.py me
 All endpoints require `Authorization: Bearer dn_...`:
 
 - `GET /api/v1/me`
-- `GET /api/v1/projects`, `POST /api/v1/projects`, `PATCH /api/v1/projects/{id}`
+- `GET /api/v1/projects`, `POST /api/v1/projects`, `PATCH /api/v1/projects/{id}`, `DELETE /api/v1/projects/{id}`
 - `GET /api/v1/tasks?view=today|inbox|upcoming|overdue|all|completed&project_id=...`
-- `POST /api/v1/tasks`, `POST /api/v1/tasks/{id}/toggle`
-- `GET /api/v1/notes?project_id=...&unassigned=true&q=...`
-- `POST /api/v1/notes`, `PATCH /api/v1/notes/{id}`
-- `GET /api/v1/timeline?week=YYYY-MM-DD`, `POST /api/v1/timeline/blocks`
+- `POST /api/v1/tasks`, `GET /api/v1/tasks/{id}`, `PATCH /api/v1/tasks/{id}`, `DELETE /api/v1/tasks/{id}`, `POST /api/v1/tasks/{id}/toggle`
+- `POST /api/v1/tasks/{id}/subtasks`, `POST /api/v1/subtasks/{id}/toggle`, `DELETE /api/v1/subtasks/{id}`
+- `GET /api/v1/notes?project_id=...&unassigned=true&archived=true&q=...`
+- `POST /api/v1/notes`, `GET /api/v1/notes/{id}`, `PATCH /api/v1/notes/{id}`, `DELETE /api/v1/notes/{id}`
+- `POST /api/v1/notes/{id}/links`, `DELETE /api/v1/notes/{id}/links/{task_id}`
+- `GET /api/v1/timeline?week=YYYY-MM-DD`, `POST /api/v1/timeline/blocks`, `PATCH /api/v1/timeline/blocks/{id}`, `DELETE /api/v1/timeline/blocks/{id}`
+- `GET /api/v1/calendar?month=YYYY-MM`, `POST /api/v1/calendar/events`, `PATCH /api/v1/calendar/events/{id}`, `DELETE /api/v1/calendar/events/{id}`
 - `GET /api/v1/search?q=...`
 
 ## 3. Dual-Write with MetoOS (Second Brain + Git)
