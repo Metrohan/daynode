@@ -25,6 +25,8 @@ python3 ~/Desktop/Projects/daynode/scripts/daynode_cli.py me
 
 ## 2. REST API v1 Endpoints
 
+Full machine-readable specification: [`docs/openapi.yaml`](openapi.yaml).
+
 All endpoints require `Authorization: Bearer dn_...`:
 
 - `GET /api/v1/me`

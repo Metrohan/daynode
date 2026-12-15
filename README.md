@@ -2,21 +2,24 @@
 
 Daynode is a lightweight workspace for personal tasks, Markdown notes, and weekly planning. Run it on your own computer, home server, or homelab with Docker Compose or a single Rust binary. Your workspace lives in one SQLite database.
 
-Daynode brings a task inbox, a sticky-note board, and a project timeline into one mobile-friendly web app. It uses server-rendered pages with HTMX and can run on older x86-64 hardware.
+Daynode brings a task inbox, a sticky-note board, and a project timeline into one mobile-friendly web app. It uses server-rendered pages with HTMX and runs comfortably on legacy hardware — measured live on a **2007 Intel Core 2 Duo T7700 (2 GB DDR2)** at **11.9 MB RSS** (`13.1 MB` peak over 4+ days), **0.0% idle CPU**, and **~2.3 ms** median SSR response time (see [benchmarks](docs/BENCHMARKS.md)).
 
 ![Daynode dashboard showing project priorities, sticky notes, and today's tasks](docs/screenshots/dashboard.png)
 
 ## Try Daynode
 
-Use the [prebuilt Docker image](https://github.com/Metrohan/daynode/releases/tag/v0.1.0) on an x86-64 Linux host with Docker:
+Pull and run the multi-arch container image from **GitHub Container Registry** (`linux/amd64` baseline x86-64 + `linux/arm64`):
 
 ```sh
-curl -fLO https://github.com/Metrohan/daynode/releases/download/v0.1.0/daynode-0.1.0-linux-amd64.docker.tar.gz
-docker load -i daynode-0.1.0-linux-amd64.docker.tar.gz
-docker run -d --name daynode -p 127.0.0.1:8080:8080 -v daynode_data:/data daynode:0.1.0
+docker run -d \
+  --name daynode \
+  --restart unless-stopped \
+  -p 127.0.0.1:8080:8080 \
+  -v daynode_data:/data \
+  ghcr.io/metrohan/daynode:latest
 ```
 
-Open [the setup page](http://127.0.0.1:8080/setup), create an account, then add a Post-it on **Home** and a task in **Inbox**. The image and its SHA-256 checksum are available in the release. If you use another architecture, see [the source build](#build-and-run-with-rust).
+Open [the setup page](http://127.0.0.1:8080/setup), create an account, then add a Post-it on **Home** and a task in **Inbox**. For offline installation, prebuilt release tarballs and SHA-256 checksums are also attached to [GitHub Releases](https://github.com/Metrohan/daynode/releases).
 
 ## What you can do
 
@@ -73,6 +76,7 @@ Open [http://127.0.0.1:8080/setup](http://127.0.0.1:8080/setup). With the exampl
 - [Installation with Docker or systemd](docs/DEPLOYMENT.md)
 - [Backups, restore, and data export](docs/BACKUP.md)
 - [REST API, Python CLI, and second-brain integration](docs/AGENTS_AND_SECOND_BRAIN.md)
+- [OpenAPI 3.1 specification](docs/openapi.yaml)
 - [Architecture and design decisions](docs/ARCHITECTURE.md)
 - [Benchmarks and performance](docs/BENCHMARKS.md)
 - [Roadmap](docs/ROADMAP.md)

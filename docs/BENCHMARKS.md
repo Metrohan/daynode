@@ -22,29 +22,25 @@
 | 500 large Markdown notes (~2 MB total) — FTS5 search | — | **2.37 ms** |
 | Large Markdown note (~4 KB) render + `ammonia` sanitize | — | **0.34 ms** |
 
-## 2. EVNODE Benchmarks (Pending Live Measurement)
+## 2. EVNODE Benchmarks (Measured Live — 2026-12-15)
 
-Target host: **EVNODE** (Intel Core 2 Duo T7700 @ 2.40 GHz, 2 GB DDR2, 1 TB HDD, Debian 13, x86_64).
+Target host: **EVNODE** (`Intel(R) Core(TM)2 Duo CPU T7700 @ 2.40GHz`, 2 cores, 2 GB DDR2 RAM, 1 TB HDD, Debian GNU/Linux 13 trixie, kernel `6.12.113+deb13-amd64`).
 
-After deploying the compiled `x86-64` binary or container to EVNODE, collect actual measurements with:
-
-```bash
-# 1. Verify binary runs without SIGILL on Core 2 Duo
-/usr/local/bin/daynode --help || curl -fsS http://127.0.0.1:8080/healthz
-
-# 2. Measure idle RSS and CPU usage (or inspect via Beszel)
-ps -o pid,rss,vsz,%cpu,comm -p $(pgrep daynode)
-
-# 3. Optional: copy target/release/examples/bench to EVNODE and run on the 1 TB HDD
-./bench
-```
-
-Record observed EVNODE numbers in this section after live verification:
+Measured on the live native binary (`/home/metonode/.local/bin/daynode`, 12 MB) after **4.17 days (`360,650 s`) continuous uptime**:
 
 | Metric | Target | Measured (EVNODE) |
 | --- | --- | --- |
-| Idle RSS | 10–25 MB | _pending EVNODE run_ |
-| Active RSS | < 50 MB | _pending EVNODE run_ |
-| Idle CPU | < 1% | _pending EVNODE run_ |
-| Startup time | — | _pending EVNODE run_ |
-| 10,000 tasks FTS5 search | — | _pending EVNODE run_ |
+| Live RSS (`VmRSS`, 4.17 d uptime) | 10–25 MB | **11.90 MB** (`12,184 kB`) |
+| Peak RSS (`VmHWM`, 4.17 d uptime) | < 50 MB | **13.14 MB** (`13,460 kB`) |
+| Idle CPU | < 1% | **0.0%** (3 OS threads) |
+| `GET /healthz` response time (10x curl) | — | **2.26 ms** median (`2.15–2.42 ms` warm; `6.23 ms` first) |
+| `GET /login` SSR page render (10x curl) | — | **2.30 ms** median (`2.25–2.48 ms` warm; `36.51 ms` first) |
+| Synthetic `bench` binary (10k tasks FTS5 on HDD) | — | _not yet run on EVNODE_ |
+
+Reproduce live host metrics on EVNODE:
+
+```bash
+ps -o pid,rss,vsz,%cpu,etimes,comm -p $(pgrep -x daynode)
+grep -E "VmRSS|VmHWM|Threads" /proc/$(pgrep -x daynode)/status
+for i in $(seq 1 10); do curl -o /dev/null -s -w "%{http_code} %{time_total}s\n" http://127.0.0.1:8080/healthz; done
+```

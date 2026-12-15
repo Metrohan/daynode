@@ -1,19 +1,20 @@
-# Multi-stage build targeting baseline x86-64 (no SSE4.x / AVX / AVX2) for EVNODE.
+# Multi-stage multi-arch build (linux/amd64 baseline x86-64 for EVNODE + linux/arm64).
 FROM rust:1-trixie AS builder
 
+ARG TARGETARCH
 WORKDIR /build
 
-ENV RUSTFLAGS="-C target-cpu=x86-64"
-ENV CFLAGS="-march=x86-64"
-
-COPY Cargo.toml Cargo.lock .cargo/ ./
+COPY Cargo.toml Cargo.lock ./
 COPY .cargo ./.cargo
 COPY migrations ./migrations
 COPY templates ./templates
 COPY static ./static
 COPY src ./src
 
-RUN cargo build --release --locked
+RUN if [ "$TARGETARCH" = "amd64" ]; then \
+        export CFLAGS="-march=x86-64"; \
+    fi \
+    && cargo build --release --locked
 
 FROM debian:13-slim AS runtime
 

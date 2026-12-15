@@ -1,0 +1,830 @@
+openapi: 3.1.0
+info:
+  title: Daynode REST API
+  version: 0.1.0
+  description: >
+    Lightweight JSON REST API (`/api/v1/*`) for Daynode, a self-hosted personal task,
+    Markdown note, weekly timeline, and calendar workspace backed by SQLite.
+    All `/api/v1/*` endpoints require a personal Bearer token created in
+    Settings → API Tokens (`dn_...`).
+  license:
+    name: MIT
+    url: https://github.com/Metrohan/daynode/blob/main/LICENSE
+
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local Daynode instance
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Personal API token (`dn_...`), SHA-256 hashed on the server.
+
+  schemas:
+    OkResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        id:
+          type: integer
+          format: int64
+      required: [ok]
+
+    CreatedIdResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+      required: [id]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    MeResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        timezone:
+          type: string
+        token_id:
+          type: integer
+          format: int64
+      required: [id, username, timezone, token_id]
+
+    Project:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        color:
+          type: string
+          example: "#2563eb"
+        priority:
+          type: integer
+          description: "1 = Low, 2 = Medium, 3 = High"
+        priority_label:
+          type: string
+        is_archived:
+          type: boolean
+        open_task_count:
+          type: integer
+        note_count:
+          type: integer
+      required: [id, name, description, color, priority, priority_label, is_archived, open_task_count, note_count]
+
+    CreateProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          default: ""
+        color:
+          type: string
+          default: "#2563eb"
+        icon:
+          type: string
+          default: "folder"
+        priority:
+          type: integer
+          default: 1
+      required: [name]
+
+    PatchProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        color:
+          type: string
+        icon:
+          type: string
+        priority:
+          type: integer
+        is_archived:
+          type: boolean
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        project_id:
+          type: [integer, "null"]
+          format: int64
+        project_name:
+          type: [string, "null"]
+        title:
+          type: string
+        priority:
+          type: integer
+        due_date:
+          type: [string, "null"]
+          format: date
+        due_time:
+          type: [string, "null"]
+          example: "14:00"
+        is_completed:
+          type: boolean
+        is_overdue:
+          type: boolean
+        is_recurring:
+          type: boolean
+      required: [id, title, priority, is_completed, is_overdue, is_recurring]
+
+    CreateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description_md:
+          type: string
+          default: ""
+        project_id:
+          type: [integer, "null"]
+          format: int64
+        priority:
+          type: integer
+          default: 0
+        due_date:
+          type: [string, "null"]
+          format: date
+        due_time:
+          type: [string, "null"]
+          example: "14:00"
+      required: [title]
+
+    PatchTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description_md:
+          type: string
+        project_id:
+          type: integer
+          format: int64
+        unassign_project:
+          type: boolean
+        priority:
+          type: integer
+        due_date:
+          type: string
+          format: date
+        clear_due_date:
+          type: boolean
+        due_time:
+          type: string
+        clear_due_time:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+
+    CreateSubtaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+      required: [title]
+
+    Note:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        project_id:
+          type: [integer, "null"]
+          format: int64
+        project_name:
+          type: [string, "null"]
+        title:
+          type: string
+        excerpt:
+          type: string
+        is_pinned:
+          type: boolean
+        is_archived:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        updated_at:
+          type: string
+      required: [id, title, excerpt, is_pinned, is_archived, tags, updated_at]
+
+    CreateNoteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        content_md:
+          type: string
+          default: ""
+        project_id:
+          type: [integer, "null"]
+          format: int64
+        tags:
+          type: array
+          items:
+            type: string
+      required: [title]
+
+    PatchNoteRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        content_md:
+          type: string
+        project_id:
+          type: integer
+          format: int64
+        unassign_project:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        is_pinned:
+          type: boolean
+        is_archived:
+          type: boolean
+        color:
+          type: string
+
+    LinkTaskNoteRequest:
+      type: object
+      properties:
+        task_id:
+          type: integer
+          format: int64
+      required: [task_id]
+
+    CreateTimelineBlockRequest:
+      type: object
+      properties:
+        project_id:
+          type: integer
+          format: int64
+        block_date:
+          type: string
+          format: date
+        start_time:
+          type: [string, "null"]
+          example: "09:00"
+        end_time:
+          type: [string, "null"]
+          example: "12:00"
+        title:
+          type: string
+          default: ""
+      required: [project_id, block_date]
+
+    PatchTimelineBlockRequest:
+      type: object
+      properties:
+        project_id:
+          type: integer
+          format: int64
+        block_date:
+          type: string
+          format: date
+        start_time:
+          type: string
+        end_time:
+          type: string
+        clear_times:
+          type: boolean
+        title:
+          type: string
+
+    CreateCalendarEventRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+          default: ""
+        event_date:
+          type: string
+          format: date
+        start_time:
+          type: [string, "null"]
+        end_time:
+          type: [string, "null"]
+      required: [title, event_date]
+
+    PatchCalendarEventRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        event_date:
+          type: string
+          format: date
+        start_time:
+          type: string
+        end_time:
+          type: string
+        clear_times:
+          type: boolean
+
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        "200":
+          description: Service and SQLite pool are healthy
+
+  /api/v1/me:
+    get:
+      summary: Return authenticated user and token metadata
+      responses:
+        "200":
+          description: Current user info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "401":
+          description: Missing or invalid Bearer token
+
+  /api/v1/projects:
+    get:
+      summary: List projects (including archived)
+      responses:
+        "200":
+          description: Project list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  projects:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Project"
+    post:
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProjectRequest"
+      responses:
+        "201":
+          description: Created project ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedIdResponse"
+
+  /api/v1/projects/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    patch:
+      summary: Update project metadata, priority, or archive status
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchProjectRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+        "404":
+          description: Project not found
+    delete:
+      summary: Delete a project
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OkResponse"
+
+  /api/v1/tasks:
+    get:
+      summary: List tasks with view, project, or search filter
+      parameters:
+        - name: view
+          in: query
+          schema:
+            type: string
+            enum: [today, inbox, upcoming, overdue, all, completed]
+        - name: project_id
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Task list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tasks:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Task"
+    post:
+      summary: Create a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTaskRequest"
+      responses:
+        "201":
+          description: Created task ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedIdResponse"
+
+  /api/v1/tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      summary: Get task detail (including subtasks, tags, and linked notes)
+      responses:
+        "200":
+          description: Task detail
+        "404":
+          description: Task not found
+    patch:
+      summary: Update a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchTaskRequest"
+      responses:
+        "200":
+          description: Updated
+    delete:
+      summary: Delete a task
+      responses:
+        "200":
+          description: Deleted
+
+  /api/v1/tasks/{id}/toggle:
+    post:
+      summary: Toggle task completion state
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Toggled
+
+  /api/v1/tasks/{id}/subtasks:
+    post:
+      summary: Add a subtask to a task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubtaskRequest"
+      responses:
+        "201":
+          description: Created subtask ID
+
+  /api/v1/subtasks/{id}/toggle:
+    post:
+      summary: Toggle subtask completion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Toggled
+
+  /api/v1/subtasks/{id}:
+    delete:
+      summary: Delete a subtask
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Deleted
+
+  /api/v1/notes:
+    get:
+      summary: List notes
+      parameters:
+        - name: project_id
+          in: query
+          schema:
+            type: integer
+            format: int64
+        - name: unassigned
+          in: query
+          schema:
+            type: boolean
+        - name: archived
+          in: query
+          schema:
+            type: boolean
+        - name: tag
+          in: query
+          schema:
+            type: string
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Note list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notes:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Note"
+    post:
+      summary: Create a Markdown note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNoteRequest"
+      responses:
+        "201":
+          description: Created note ID
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedIdResponse"
+
+  /api/v1/notes/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      summary: Get full Markdown note detail and linked tasks
+      responses:
+        "200":
+          description: Note detail
+        "404":
+          description: Note not found
+    patch:
+      summary: Update note content, tags, pin/archive state, project, or color
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchNoteRequest"
+      responses:
+        "200":
+          description: Updated
+    delete:
+      summary: Delete a note
+      responses:
+        "200":
+          description: Deleted
+
+  /api/v1/notes/{id}/links:
+    post:
+      summary: Link a task to a note
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkTaskNoteRequest"
+      responses:
+        "200":
+          description: Linked
+
+  /api/v1/notes/{id}/links/{task_id}:
+    delete:
+      summary: Unlink a task from a note
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Unlinked
+
+  /api/v1/timeline:
+    get:
+      summary: Get weekly project timeline blocks
+      parameters:
+        - name: week
+          in: query
+          schema:
+            type: string
+            format: date
+            description: Any date within the target week (YYYY-MM-DD)
+      responses:
+        "200":
+          description: Weekly timeline data
+
+  /api/v1/timeline/blocks:
+    post:
+      summary: Create a focus block on the weekly timeline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTimelineBlockRequest"
+      responses:
+        "201":
+          description: Created block ID
+
+  /api/v1/timeline/blocks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    patch:
+      summary: Update or move a timeline block
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchTimelineBlockRequest"
+      responses:
+        "200":
+          description: Updated
+    delete:
+      summary: Delete a timeline block
+      responses:
+        "200":
+          description: Deleted
+
+  /api/v1/calendar:
+    get:
+      summary: Get monthly calendar view (tasks + calendar events)
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: string
+            example: "2026-12"
+      responses:
+        "200":
+          description: Monthly calendar payload
+
+  /api/v1/calendar/events:
+    post:
+      summary: Create a local calendar event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCalendarEventRequest"
+      responses:
+        "201":
+          description: Created event ID
+
+  /api/v1/calendar/events/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    patch:
+      summary: Update a local calendar event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchCalendarEventRequest"
+      responses:
+        "200":
+          description: Updated
+    delete:
+      summary: Delete a local calendar event
+      responses:
+        "200":
+          description: Deleted
+
+  /api/v1/search:
+    get:
+      summary: Full-text search (SQLite FTS5) across tasks and notes
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Search results across tasks and notes

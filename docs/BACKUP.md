@@ -5,9 +5,13 @@
 Never copy an active WAL-mode `.db` file directly with `cp` while Daynode is running. Daynode uses SQLite's built-in `VACUUM INTO` to produce a consistent, compacted, single-file snapshot without stopping the service.
 
 - **Web UI:** Settings → **Download SQLite Backup (.db)** (`GET /settings/backup/sqlite`).
-- **CLI / Cron on EVNODE (optional):**
+- **Automated script (`scripts/backup.sh`):** runs `VACUUM INTO`, verifies `PRAGMA integrity_check`, writes a `.sha256` checksum, enforces `0600` permissions, and prunes backups older than 14 days (configurable):
   ```bash
-  sqlite3 /var/lib/daynode/daynode.db "VACUUM INTO '/backups/daynode-$(date +%F).db';"
+  bash scripts/backup.sh /var/lib/daynode/daynode.db /var/backups/daynode 14
+  ```
+  Example daily cron entry (`03:15` UTC):
+  ```cron
+  15 3 * * * /path/to/daynode/scripts/backup.sh /var/lib/daynode/daynode.db /var/backups/daynode 14 >> /var/log/daynode-backup.log 2>&1
   ```
 
 ## 2. Restoring a SQLite Backup
@@ -16,18 +20,12 @@ Never copy an active WAL-mode `.db` file directly with `cp` while Daynode is run
    ```bash
    sudo systemctl stop daynode   # or: docker compose down
    ```
-2. Verify backup integrity before replacing:
+2. Run the automated restore script (verifies `.sha256` if present + `PRAGMA integrity_check`, moves the existing DB aside as `*.bak-<timestamp>`, clears `-wal`/`-shm`, and swaps the file in place):
    ```bash
-   sqlite3 daynode-backup.db "PRAGMA integrity_check;"
+   bash scripts/restore.sh /var/backups/daynode/daynode-20261215T031500Z.db /var/lib/daynode/daynode.db
+   sudo chown daynode:daynode /var/lib/daynode/daynode.db
    ```
-3. Move existing DB + WAL/SHM files aside and put the backup in place:
-   ```bash
-   mv /var/lib/daynode/daynode.db /var/lib/daynode/daynode.db.bak
-   rm -f /var/lib/daynode/daynode.db-wal /var/lib/daynode/daynode.db-shm
-   cp daynode-backup.db /var/lib/daynode/daynode.db
-   chown daynode:daynode /var/lib/daynode/daynode.db
-   ```
-4. Start Daynode and verify `GET /healthz`.
+3. Start Daynode and verify `GET /healthz`.
 
 ## 3. Portable Exports & Workspace Import
 
