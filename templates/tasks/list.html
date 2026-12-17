@@ -10,7 +10,7 @@
     <div class="project-hub-top">
         <div>
             <div class="project-title-link">
-                <strong>{{ proj.name }}</strong>
+                <strong class="serif">{{ proj.name }}</strong>
                 <span class="priority-badge priority-badge-{{ proj.priority }}">{{ proj.priority_label() }}</span>
             </div>
             {% if !proj.description.is_empty() %}
@@ -20,29 +20,29 @@
         <form method="post" action="/projects/{{ proj.id }}/priority" class="inline-assign-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="return_to" value="/projects/{{ proj.id }}">
-            <label class="muted-text">Priority:</label>
-            <select name="priority" aria-label="Project priority" class="mini-select" data-autosubmit="true">
-                <option value="3"{% if proj.priority == 3 %} selected{% endif %}>Focus</option>
-                <option value="2"{% if proj.priority == 2 %} selected{% endif %}>High</option>
+            <label class="muted-text">Öncelik:</label>
+            <select name="priority" aria-label="Proje önceliği" class="mini-select" data-autosubmit="true">
+                <option value="3"{% if proj.priority == 3 %} selected{% endif %}>Odak</option>
+                <option value="2"{% if proj.priority == 2 %} selected{% endif %}>Yüksek</option>
                 <option value="1"{% if proj.priority == 1 %} selected{% endif %}>Normal</option>
-                <option value="0"{% if proj.priority == 0 %} selected{% endif %}>Low</option>
+                <option value="0"{% if proj.priority == 0 %} selected{% endif %}>Düşük</option>
             </select>
         </form>
     </div>
 
     <div class="project-notes-panel">
         <div class="section-head">
-            <h3>Project Notes ({{ project_notes.len() }})</h3>
-            <a href="/notes?project_id={{ proj.id }}" class="btn-link">Open in Notes &rarr;</a>
+            <h3 class="serif" aria-label="Project Notes ({{ project_notes.len() }})">Proje Notları ({{ project_notes.len() }})</h3>
+            <a href="/notes?project_id={{ proj.id }}" class="btn-link">Notlarda aç &rarr;</a>
         </div>
 
         <form method="post" action="/notes" class="project-quick-note-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="project_id" value="{{ proj.id }}">
             <input type="hidden" name="return_to" value="/projects/{{ proj.id }}">
-            <input type="text" name="title" placeholder="Add a quick note to {{ proj.name }}…" required maxlength="200" class="meta-input toolbar-search">
-            <input type="text" name="content_md" placeholder="Optional note snippet…" class="meta-input toolbar-search">
-            <button type="submit" class="btn-secondary">Add Note</button>
+            <input type="text" name="title" placeholder="{{ proj.name }} için hızlı not ekle…" required maxlength="200" class="meta-input toolbar-search">
+            <input type="text" name="content_md" placeholder="Kısa içerik (opsiyonel)…" class="meta-input toolbar-search">
+            <button type="submit" class="btn-secondary btn-pill">Not Ekle</button>
         </form>
 
         {% if !project_notes.is_empty() %}
@@ -52,7 +52,7 @@
                 <div class="note-card-header">
                     <h3>{{ note.title }}</h3>
                     {% if note.is_pinned %}
-                    <span class="meta-badge badge-pin">Pinned</span>
+                    <span class="meta-badge badge-pin">Sabit</span>
                     {% endif %}
                 </div>
                 {% if !note.excerpt.is_empty() %}
@@ -62,7 +62,7 @@
             {% endfor %}
         </div>
         {% else %}
-        <p class="muted-text">No notes assigned to this project yet. Add one above or move a Quick Note here from Home.</p>
+        <p class="muted-text">Bu projede henüz not yok. Yukarıdan hemen ekleyebilirsin.</p>
         {% endif %}
     </div>
 </section>
@@ -85,24 +85,24 @@
                 <input type="text"
                        name="title"
                        id="quick-task-input"
-                       placeholder="Add a task… (press Enter)"
+                       placeholder="Yeni görev yaz… (Enter ile ekle)"
                        required
                        maxlength="240"
                        autocomplete="off"
                        class="quick-input">
-                <button type="submit" class="btn-primary">Add</button>
+                <button type="submit" class="btn-primary btn-pill">Ekle</button>
             </div>
             <div class="quick-add-meta">
-                <input type="date" name="due_date" value="{{ default_due_date }}" aria-label="Due date" class="meta-input">
-                <input type="time" name="due_time" aria-label="Due time" class="meta-input">
-                <select name="priority" aria-label="Priority" class="meta-input">
-                    <option value="0">Priority: None</option>
-                    <option value="1">Low</option>
-                    <option value="2">Medium</option>
-                    <option value="3">High</option>
+                <input type="date" name="due_date" value="{{ default_due_date }}" aria-label="Son tarih" class="meta-input">
+                <input type="time" name="due_time" aria-label="Saat" class="meta-input">
+                <select name="priority" aria-label="Öncelik" class="meta-input">
+                    <option value="0">Öncelik: Normal</option>
+                    <option value="1">Düşük</option>
+                    <option value="2">Orta</option>
+                    <option value="3">Yüksek</option>
                 </select>
-                <select name="project_id" aria-label="Project" class="meta-input">
-                    <option value="">Inbox</option>
+                <select name="project_id" aria-label="Proje" class="meta-input">
+                    <option value="">Gelen Kutusu</option>
                     {% for proj in sidebar_projects %}
                     <option value="{{ proj.id }}"{% if default_project_id.unwrap_or(0) == proj.id %} selected{% endif %}>{{ proj.name }}</option>
                     {% endfor %}
@@ -115,22 +115,22 @@
             <input type="search"
                    name="q"
                    value="{{ filter_query }}"
-                   placeholder="Filter tasks…"
-                   aria-label="Filter tasks"
+                   placeholder="Görevlerde filtrele…"
+                   aria-label="Görevleri filtrele"
                    class="meta-input toolbar-search">
-            <select name="priority" aria-label="Filter by priority" class="meta-input">
-                <option value="">All priorities</option>
-                <option value="3"{% if filter_priority == "3" %} selected{% endif %}>High</option>
-                <option value="2"{% if filter_priority == "2" %} selected{% endif %}>Medium</option>
-                <option value="1"{% if filter_priority == "1" %} selected{% endif %}>Low</option>
-                <option value="0"{% if filter_priority == "0" %} selected{% endif %}>None</option>
+            <select name="priority" aria-label="Önceliğe göre filtrele" class="meta-input" data-autosubmit="true">
+                <option value="">Tüm öncelikler</option>
+                <option value="3"{% if filter_priority == "3" %} selected{% endif %}>Yüksek</option>
+                <option value="2"{% if filter_priority == "2" %} selected{% endif %}>Orta</option>
+                <option value="1"{% if filter_priority == "1" %} selected{% endif %}>Düşük</option>
+                <option value="0"{% if filter_priority == "0" %} selected{% endif %}>Normal</option>
             </select>
-            <select name="sort" aria-label="Sort tasks" class="meta-input">
-                <option value="due"{% if sort == "due" %} selected{% endif %}>Sort: Due date</option>
-                <option value="priority"{% if sort == "priority" %} selected{% endif %}>Sort: Priority</option>
-                <option value="created"{% if sort == "created" %} selected{% endif %}>Sort: Newest</option>
+            <select name="sort" aria-label="Sırala" class="meta-input" data-autosubmit="true">
+                <option value="due"{% if sort == "due" %} selected{% endif %}>Sıra: Tarih</option>
+                <option value="priority"{% if sort == "priority" %} selected{% endif %}>Sıra: Öncelik</option>
+                <option value="created"{% if sort == "created" %} selected{% endif %}>Sıra: En yeni</option>
             </select>
-            <button type="submit" class="btn-secondary">Apply</button>
+            <button type="submit" class="btn-secondary">Uygula</button>
         </form>
 
         <form method="post" action="/tasks/bulk" id="bulk-form">
@@ -138,20 +138,20 @@
             <input type="hidden" name="return_to" value="{{ view_path }}">
 
             <div class="bulk-bar" id="bulk-bar" hidden>
-                <span id="bulk-count">0 selected</span>
+                <span id="bulk-count">0 seçili</span>
                 {% if is_completed_view %}
-                <button type="submit" name="action" value="reopen" class="btn-secondary">Reopen</button>
+                <button type="submit" name="action" value="reopen" class="btn-secondary">Yeniden aç</button>
                 {% else %}
-                <button type="submit" name="action" value="complete" class="btn-secondary">Complete</button>
+                <button type="submit" name="action" value="complete" class="btn-secondary">Tamamla</button>
                 {% endif %}
-                <select name="project_id" aria-label="Move to project" class="meta-input">
-                    <option value="">Inbox</option>
+                <select name="project_id" aria-label="Projeye taşı" class="meta-input">
+                    <option value="">Gelen Kutusu</option>
                     {% for proj in sidebar_projects %}
                     <option value="{{ proj.id }}">{{ proj.name }}</option>
                     {% endfor %}
                 </select>
-                <button type="submit" name="action" value="move" class="btn-secondary">Move</button>
-                <button type="submit" name="action" value="delete" class="btn-danger">Delete</button>
+                <button type="submit" name="action" value="move" class="btn-secondary">Taşı</button>
+                <button type="submit" name="action" value="delete" class="btn-danger">Sil</button>
             </div>
 
             <div class="task-list" id="task-list">
@@ -161,7 +161,7 @@
                            name="task_ids"
                            value="{{ task.id }}"
                            class="bulk-select"
-                           aria-label="Select task {{ task.title }}">
+                           aria-label="Seç: {{ task.title }}">
 
                     <button type="button"
                             class="task-check priority-{{ task.priority }}"
@@ -169,7 +169,7 @@
                             hx-vals='{"return_to": "{{ view_path }}"}'
                             hx-target="#task-row-{{ task.id }}"
                             hx-swap="outerHTML"
-                            aria-label="Toggle complete {{ task.title }}">
+                            aria-label="Tamamlandı işaretle: {{ task.title }}">
                         {% if task.is_completed %}&#10003;{% endif %}
                     </button>
 
@@ -196,10 +196,10 @@
                                 {% when None %}
                             {% endmatch %}
                             {% if task.is_recurring %}
-                                <span class="meta-badge" title="Recurring task">&#8635;</span>
+                                <span class="meta-badge" title="Tekrarlanan görev">&#8635;</span>
                             {% endif %}
                             {% if task.subtask_total > 0 %}
-                                <span class="meta-badge">{{ task.subtask_done }}/{{ task.subtask_total }} subtasks</span>
+                                <span class="meta-badge">{{ task.subtask_done }}/{{ task.subtask_total }} alt adım</span>
                             {% endif %}
                         </span>
                     </button>
@@ -210,12 +210,12 @@
 
         {% if tasks.is_empty() %}
         <div class="empty-state" id="empty-state">
-            <h2>{{ empty_heading }}</h2>
+            <h2 class="serif">{{ empty_heading }}</h2>
             <p>{{ empty_hint }}</p>
         </div>
         {% endif %}
     </div>
 
-    <aside class="detail-panel" id="detail-panel" aria-label="Task details"></aside>
+    <aside class="detail-panel" id="detail-panel" aria-label="Görev detayları"></aside>
 </div>
 {% endblock %}

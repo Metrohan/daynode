@@ -7,25 +7,25 @@
 <div class="projects-layout">
     <form method="post" action="/projects" class="project-create-card">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <h2>New Project</h2>
+        <h2 class="serif">Yeni Proje</h2>
         <div class="project-form-row">
-            <input type="text" name="name" placeholder="Project name (e.g. Homelab, Research, Work)" required maxlength="80" class="quick-input">
-            <select name="priority" aria-label="Project priority" class="meta-input">
-                <option value="3">Focus (Top)</option>
-                <option value="2">High</option>
+            <input type="text" name="name" placeholder="Proje adı (örn. Homelab, Araştırma, İş)" required maxlength="80" class="quick-input">
+            <select name="priority" aria-label="Proje önceliği" class="meta-input">
+                <option value="3">Odak (En üst)</option>
+                <option value="2">Yüksek</option>
                 <option value="1" selected>Normal</option>
-                <option value="0">Low</option>
+                <option value="0">Düşük</option>
             </select>
-            <input type="color" name="color" value="#2563eb" aria-label="Project color" class="color-input">
-            <button type="submit" class="btn-primary">Create</button>
+            <input type="color" name="color" value="#0f766e" aria-label="Proje rengi" class="color-input">
+            <button type="submit" class="btn-primary btn-pill">Oluştur</button>
         </div>
-        <input type="text" name="description" placeholder="Optional short description" maxlength="240" class="meta-input">
+        <input type="text" name="description" placeholder="Kısa açıklama (opsiyonel)" maxlength="240" class="meta-input">
     </form>
 
     {% if projects.is_empty() %}
     <div class="empty-state">
-        <h2>No projects yet</h2>
-        <p>Create custom projects above and set their priority so your most important work always stays at the top.</p>
+        <h2 class="serif">Henüz proje yok</h2>
+        <p>Yukarıdan projelerini oluşturup öncelik sırasına göre düzenleyebilirsin.</p>
     </div>
     {% else %}
     <div class="project-list">
@@ -36,37 +36,37 @@
                     <strong>{{ proj.name }}</strong>
                     <span class="priority-badge priority-badge-{{ proj.priority }}">{{ proj.priority_label() }}</span>
                     {% if proj.is_archived %}
-                    <span class="meta-badge">Archived</span>
+                    <span class="meta-badge">Arşiv</span>
                     {% endif %}
                 </a>
                 {% if !proj.description.is_empty() %}
                 <p class="project-desc">{{ proj.description }}</p>
                 {% endif %}
                 <div class="home-project-stats">
-                    <span class="meta-badge">{{ proj.open_task_count }} open tasks</span>
-                    <span class="meta-badge">{{ proj.note_count }} notes</span>
+                    <span class="meta-badge">{{ proj.open_task_count }} açık görev</span>
+                    <span class="meta-badge">{{ proj.note_count }} not</span>
                 </div>
             </div>
             <div class="project-card-actions">
                 <form method="post" action="/projects/{{ proj.id }}/priority">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <input type="hidden" name="return_to" value="/projects">
-                    <select name="priority" aria-label="Priority for {{ proj.name }}" class="mini-select" data-autosubmit="true">
-                        <option value="3"{% if proj.priority == 3 %} selected{% endif %}>Focus</option>
-                        <option value="2"{% if proj.priority == 2 %} selected{% endif %}>High</option>
+                    <select name="priority" aria-label="Öncelik: {{ proj.name }}" class="mini-select" data-autosubmit="true">
+                        <option value="3"{% if proj.priority == 3 %} selected{% endif %}>Odak</option>
+                        <option value="2"{% if proj.priority == 2 %} selected{% endif %}>Yüksek</option>
                         <option value="1"{% if proj.priority == 1 %} selected{% endif %}>Normal</option>
-                        <option value="0"{% if proj.priority == 0 %} selected{% endif %}>Low</option>
+                        <option value="0"{% if proj.priority == 0 %} selected{% endif %}>Düşük</option>
                     </select>
                 </form>
                 <form method="post" action="/projects/{{ proj.id }}/archive">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <button type="submit" class="btn-secondary">
-                        {% if proj.is_archived %}Restore{% else %}Archive{% endif %}
+                        {% if proj.is_archived %}Geri Al{% else %}Arşivle{% endif %}
                     </button>
                 </form>
                 <form method="post" action="/projects/{{ proj.id }}/delete">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button type="submit" class="btn-danger">Delete</button>
+                    <button type="submit" class="btn-danger">Sil</button>
                 </form>
             </div>
         </div>

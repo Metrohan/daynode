@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}Settings{% endblock %}
-{% block heading %}Settings{% endblock %}
+{% block title %}Ayarlar{% endblock %}
+{% block heading %}Ayarlar{% endblock %}
 
 {% block content %}
 <div class="projects-layout">
@@ -12,45 +12,45 @@
     {% endmatch %}
 
     <section class="project-create-card">
-        <h2>Preferences</h2>
+        <h2 class="serif">Tercihler</h2>
         <form method="post" action="/settings/preferences" class="stack-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <div class="field-grid">
                 <label class="field">
-                    <span>Timezone (IANA)</span>
+                    <span>Saat Dilimi (IANA)</span>
                     <input type="text" name="timezone" value="{{ timezone }}" required placeholder="Europe/Istanbul">
                 </label>
                 <label class="field">
-                    <span>Theme</span>
+                    <span>Tema</span>
                     <select name="theme" class="meta-input">
-                        <option value="system"{% if theme == "system" %} selected{% endif %}>System</option>
-                        <option value="light"{% if theme == "light" %} selected{% endif %}>Light</option>
-                        <option value="dark"{% if theme == "dark" %} selected{% endif %}>Dark</option>
+                        <option value="system"{% if theme == "system" %} selected{% endif %}>Sistem</option>
+                        <option value="light"{% if theme == "light" %} selected{% endif %}>Açık</option>
+                        <option value="dark"{% if theme == "dark" %} selected{% endif %}>Koyu</option>
                     </select>
                 </label>
             </div>
             <div>
-                <button type="submit" class="btn-primary">Save Preferences</button>
+                <button type="submit" class="btn-primary btn-pill">Tercihleri Kaydet</button>
             </div>
         </form>
     </section>
 
     <section class="project-create-card">
-        <h2>API Tokens (Claude, Codex, Antigravity &amp; Second Brain)</h2>
-        <p class="muted-text">Create a personal Bearer token for <code>/api/v1/*</code> and <code>daynode_cli.py</code>. Tokens are stored hashed and shown only once.</p>
+        <h2 class="serif">API Token'ları (Claude, Codex, Antigravity &amp; İkinci Beyin)</h2>
+        <p class="muted-text"><code>/api/v1/*</code> ve <code>daynode_cli.py</code> için kişisel Bearer token oluştur. Token'lar hash'li saklanır ve yalnız bir kez gösterilir.</p>
 
         {% match new_token %}
             {% when Some with (raw) %}
                 <div class="notice-banner" role="alert">
-                    <strong>New token (copy now):</strong> <code>{{ raw }}</code>
+                    <strong>Yeni token (şimdi kopyala):</strong> <code>{{ raw }}</code>
                 </div>
             {% when None %}
         {% endmatch %}
 
         <form method="post" action="/settings/tokens" class="quick-add-meta">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="text" name="name" placeholder="Token name (e.g. MetoOS Agent)" required maxlength="64" class="meta-input toolbar-search">
-            <button type="submit" class="btn-primary">Create Token</button>
+            <input type="text" name="name" placeholder="Token adı (örn. MetoOS Ajan)" required maxlength="64" class="meta-input toolbar-search">
+            <button type="submit" class="btn-primary btn-pill">Token Oluştur</button>
         </form>
 
         {% if !api_tokens.is_empty() %}
@@ -61,13 +61,13 @@
                     <strong>{{ tok.name }}</strong>
                     <span class="meta-badge">{{ tok.token_prefix }}…</span>
                     {% match tok.last_used_at %}
-                        {% when Some with (ts) %}<span class="muted-text">Last used: {{ ts }}</span>
-                        {% when None %}<span class="muted-text">Never used</span>
+                        {% when Some with (ts) %}<span class="muted-text">Son kullanım: {{ ts }}</span>
+                        {% when None %}<span class="muted-text">Hiç kullanılmadı</span>
                     {% endmatch %}
                 </div>
                 <form method="post" action="/settings/tokens/{{ tok.id }}/revoke">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button type="submit" class="btn-danger">Revoke</button>
+                    <button type="submit" class="btn-danger">İptal Et</button>
                 </form>
             </div>
             {% endfor %}
@@ -76,20 +76,20 @@
     </section>
 
     <section class="project-create-card">
-        <h2>Backup &amp; Data Export</h2>
-        <p class="muted-text">SQLite backups use online <code>VACUUM INTO</code> so WAL transactions remain consistent without stopping Daynode.</p>
+        <h2 class="serif">Yedekleme &amp; Veri Dışa Aktarma</h2>
+        <p class="muted-text">SQLite yedekleri çevrimiçi <code>VACUUM INTO</code> ile Daynode durdurulmadan tutarlı alınır.</p>
         <div class="note-toolbar-actions">
-            <a href="/settings/backup/sqlite" class="btn-primary">Download SQLite Backup (.db)</a>
-            <a href="/settings/export/workspace.json" class="btn-secondary">Full Workspace (.json)</a>
-            <a href="/settings/export/tasks.json" class="btn-secondary">Tasks (.json)</a>
-            <a href="/settings/export/tasks.csv" class="btn-secondary">Tasks (.csv)</a>
-            <a href="/settings/export/notes.md" class="btn-secondary">All Notes (.md)</a>
+            <a href="/settings/backup/sqlite" class="btn-primary btn-pill">SQLite Yedeği İndir (.db)</a>
+            <a href="/settings/export/workspace.json" class="btn-secondary">Tam Çalışma Alanı (.json)</a>
+            <a href="/settings/export/tasks.json" class="btn-secondary">Görevler (.json)</a>
+            <a href="/settings/export/tasks.csv" class="btn-secondary">Görevler (.csv)</a>
+            <a href="/settings/export/notes.md" class="btn-secondary">Tüm Notlar (.md)</a>
         </div>
     </section>
 
     <section class="project-create-card">
-        <h2>Import Workspace JSON</h2>
-        <p class="muted-text">Paste a previously exported <code>daynode-workspace.json</code> payload to restore projects, tasks, subtasks, notes, tags, and links.</p>
+        <h2 class="serif">Çalışma Alanı JSON İçe Aktar</h2>
+        <p class="muted-text">Daha önce dışa aktarılmış <code>daynode-workspace.json</code> içeriğini yapıştırıp geri yükle.</p>
         <form method="post" action="/settings/import/workspace" class="stack-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <label class="field">
@@ -97,22 +97,24 @@
                 <textarea name="workspace_json" rows="6" required placeholder='{"version": 1, ...}'></textarea>
             </label>
             <div>
-                <button type="submit" class="btn-secondary">Import Workspace</button>
+                <button type="submit" class="btn-secondary">İçe Aktar</button>
             </div>
         </form>
     </section>
 
     <section class="project-create-card">
-        <h2>Keyboard Shortcuts</h2>
+        <h2 class="serif">Klavye Kısayolları</h2>
         <div class="shortcuts-grid">
-            <div><kbd>n</kbd> Quick add task</div>
-            <div><kbd>/</kbd> Search workspace</div>
-            <div><kbd>g</kbd> then <kbd>t</kbd> Go to Today</div>
-            <div><kbd>g</kbd> then <kbd>i</kbd> Go to Inbox</div>
-            <div><kbd>g</kbd> then <kbd>u</kbd> Go to Upcoming</div>
-            <div><kbd>g</kbd> then <kbd>n</kbd> Go to Notes</div>
-            <div><kbd>g</kbd> then <kbd>p</kbd> Go to Projects</div>
-            <div><kbd>Esc</kbd> Close detail panel</div>
+            <div><kbd>⌘K</kbd> / <kbd>Ctrl+K</kbd> Hızlı ekle</div>
+            <div><kbd>n</kbd> Hızlı görev ekle</div>
+            <div><kbd>/</kbd> Çalışma alanında ara</div>
+            <div><kbd>g</kbd> sonra <kbd>h</kbd> Bugün (Ana sayfa)</div>
+            <div><kbd>g</kbd> sonra <kbd>t</kbd> Görevler</div>
+            <div><kbd>g</kbd> sonra <kbd>i</kbd> Gelen Kutusu</div>
+            <div><kbd>g</kbd> sonra <kbd>l</kbd> Timeline</div>
+            <div><kbd>g</kbd> sonra <kbd>n</kbd> Notlar</div>
+            <div><kbd>g</kbd> sonra <kbd>p</kbd> Projeler</div>
+            <div><kbd>Esc</kbd> Panel / modal kapat</div>
         </div>
     </section>
 </div>

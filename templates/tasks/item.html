@@ -3,7 +3,7 @@
            name="task_ids"
            value="{{ task.id }}"
            class="bulk-select"
-           aria-label="Select task {{ task.title }}">
+           aria-label="Seç: {{ task.title }}">
 
     <button type="button"
             class="task-check priority-{{ task.priority }}"
@@ -11,7 +11,7 @@
             hx-vals='{"return_to": "{{ return_to }}"}'
             hx-target="#task-row-{{ task.id }}"
             hx-swap="outerHTML"
-            aria-label="Toggle complete {{ task.title }}">
+            aria-label="Tamamlandı işaretle: {{ task.title }}">
         {% if task.is_completed %}&#10003;{% endif %}
     </button>
 
@@ -38,10 +38,10 @@
                 {% when None %}
             {% endmatch %}
             {% if task.is_recurring %}
-                <span class="meta-badge" title="Recurring task">&#8635;</span>
+                <span class="meta-badge" title="Tekrarlanan görev">&#8635;</span>
             {% endif %}
             {% if task.subtask_total > 0 %}
-                <span class="meta-badge">{{ task.subtask_done }}/{{ task.subtask_total }} subtasks</span>
+                <span class="meta-badge">{{ task.subtask_done }}/{{ task.subtask_total }} alt adım</span>
             {% endif %}
         </span>
     </button>

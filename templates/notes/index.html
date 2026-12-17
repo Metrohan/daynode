@@ -6,9 +6,9 @@
 {% block content %}
 <div class="notes-layout">
     <div class="view-tabs">
-        <a href="/notes" class="view-tab{% if !show_archived && !show_unassigned %} active{% endif %}">All Active</a>
-        <a href="/notes?unassigned=1" class="view-tab{% if show_unassigned %} active{% endif %}">Quick Notes (Unassigned)</a>
-        <a href="/notes?archived=1" class="view-tab{% if show_archived %} active{% endif %}">Archived</a>
+        <a href="/notes" class="view-tab{% if !show_archived && !show_unassigned %} active{% endif %}">Aktif Notlar</a>
+        <a href="/notes?unassigned=1" class="view-tab{% if show_unassigned %} active{% endif %}">Hızlı Notlar (Genel)</a>
+        <a href="/notes?archived=1" class="view-tab{% if show_archived %} active{% endif %}">Arşiv</a>
     </div>
 
     <form method="post" action="/notes" class="quick-add-form">
@@ -16,47 +16,47 @@
         <div class="quick-add-row">
             <input type="text"
                    name="title"
-                   placeholder="Quick note title…"
+                   placeholder="Yeni not başlığı…"
                    required
                    maxlength="200"
                    autocomplete="off"
                    class="quick-input">
-            <button type="submit" class="btn-primary">New Note</button>
+            <button type="submit" class="btn-primary btn-pill">Yeni Not</button>
         </div>
         <div class="quick-add-meta">
-            <select name="project_id" aria-label="Project" class="meta-input">
-                <option value="">Quick Note (Unassigned)</option>
+            <select name="project_id" aria-label="Proje" class="meta-input">
+                <option value="">Hızlı Not (Genel)</option>
                 {% for proj in sidebar_projects %}
                 <option value="{{ proj.id }}">{{ proj.name }}</option>
                 {% endfor %}
             </select>
-            <input type="text" name="tags_csv" placeholder="Tags (comma-separated)" class="meta-input">
+            <input type="text" name="tags_csv" placeholder="Etiketler (virgülle)" class="meta-input">
         </div>
     </form>
 
     <form method="get" action="/notes" class="toolbar">
         {% if show_archived %}<input type="hidden" name="archived" value="1">{% endif %}
         {% if show_unassigned %}<input type="hidden" name="unassigned" value="1">{% endif %}
-        <input type="search" name="q" value="{{ filter_query }}" placeholder="Search notes (FTS5)…" class="meta-input toolbar-search">
-        <select name="project_id" aria-label="Filter by project" class="meta-input">
-            <option value="">All projects</option>
+        <input type="search" name="q" value="{{ filter_query }}" placeholder="Notlarda ara…" class="meta-input toolbar-search">
+        <select name="project_id" aria-label="Projeye göre filtrele" class="meta-input" data-autosubmit="true">
+            <option value="">Tüm projeler</option>
             {% for proj in sidebar_projects %}
             <option value="{{ proj.id }}"{% if filter_project_id == proj.id.to_string() %} selected{% endif %}>{{ proj.name }}</option>
             {% endfor %}
         </select>
-        <select name="tag" aria-label="Filter by tag" class="meta-input">
-            <option value="">All tags</option>
+        <select name="tag" aria-label="Etikete göre filtrele" class="meta-input" data-autosubmit="true">
+            <option value="">Tüm etiketler</option>
             {% for tag in tags %}
             <option value="{{ tag.name }}"{% if filter_tag == tag.name %} selected{% endif %}>#{{ tag.name }}</option>
             {% endfor %}
         </select>
-        <button type="submit" class="btn-secondary">Filter</button>
+        <button type="submit" class="btn-secondary">Filtrele</button>
     </form>
 
     {% if notes.is_empty() %}
     <div class="empty-state">
-        <h2>{% if show_archived %}No archived notes{% else if show_unassigned %}No unassigned quick notes{% else %}No notes yet{% endif %}</h2>
-        <p>{% if show_archived %}Archived notes appear here and can be restored anytime.{% else if show_unassigned %}Every note is organized into a project.{% else %}Create a Markdown note above to capture ideas, checklists, or code snippets.{% endif %}</p>
+        <h2 class="serif">{% if show_archived %}Arşivlenmiş not yok{% else if show_unassigned %}Genel hızlı not yok{% else %}Henüz not yok{% endif %}</h2>
+        <p>{% if show_archived %}Arşivlenen notlar burada durur ve istenirse geri alınabilir.{% else if show_unassigned %}Tüm notlar bir projeye atanmış.{% else %}Fikir, bağlantı veya kontrol listesi için yukarıdan yeni not oluşturabilirsin.{% endif %}</p>
     </div>
     {% else %}
     <div class="postit-board" data-postit-board="true">
@@ -66,18 +66,18 @@
                  data-note-id="{{ note.id }}"
                  data-note-title="{{ note.title }}"
                  {% if show_unassigned %}data-remove-on-assign="true"{% endif %}>
-            <div class="postit-top">
-                <span class="postit-grip" title="Drag to reorder or drop onto a project in the sidebar">&#8942;&#8942;</span>
+            <div class="postit-top hover-reveal">
+                <span class="postit-grip" title="Sürükleyip sırala">&#8942;&#8942;</span>
                 <div class="postit-nudge-group">
-                    <button type="button" class="nudge-btn" data-postit-nudge="left" title="Slide left" aria-label="Slide left">&larr;</button>
-                    <button type="button" class="nudge-btn" data-postit-nudge="right" title="Slide right" aria-label="Slide right">&rarr;</button>
+                    <button type="button" class="nudge-btn" data-postit-nudge="left" title="Sola kaydır" aria-label="Sola kaydır">&larr;</button>
+                    <button type="button" class="nudge-btn" data-postit-nudge="right" title="Sağa kaydır" aria-label="Sağa kaydır">&rarr;</button>
                 </div>
             </div>
             <a href="/notes/{{ note.id }}" class="airy-note-link">
                 <div class="note-card-header">
                     <h3>{{ note.title }}</h3>
                     {% if note.is_pinned %}
-                    <span class="meta-badge badge-pin">Pinned</span>
+                    <span class="meta-badge badge-pin">Sabit</span>
                     {% endif %}
                 </div>
                 {% if !note.excerpt.is_empty() %}
@@ -93,18 +93,18 @@
                                 {{ pname }}
                             </a>
                         {% when None %}
-                            <span class="meta-badge badge-unassigned">Quick Note</span>
+                            <span class="meta-badge badge-unassigned">Hızlı Not</span>
                     {% endmatch %}
                     {% for tag in note.tags %}
                     <span class="meta-badge">#{{ tag }}</span>
                     {% endfor %}
                 </div>
                 {% if !sidebar_projects.is_empty() %}
-                <form method="post" action="/notes/{{ note.id }}/assign-project" class="inline-assign-form">
+                <form method="post" action="/notes/{{ note.id }}/assign-project" class="inline-assign-form hover-reveal">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                     <input type="hidden" name="return_to" value="/notes">
-                    <select name="project_id" aria-label="Move note to project" class="mini-select" data-autosubmit="true">
-                        <option value="">Unassigned</option>
+                    <select name="project_id" aria-label="Notu projeye taşı" class="mini-select" data-autosubmit="true">
+                        <option value="">Genel</option>
                         {% for proj in sidebar_projects %}
                         <option value="{{ proj.id }}"{% if note.project_id.unwrap_or(0) == proj.id %} selected{% endif %}>{{ proj.name }}</option>
                         {% endfor %}

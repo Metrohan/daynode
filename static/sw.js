@@ -1,10 +1,10 @@
-const CACHE_NAME = "daynode-static-v10";
+const CACHE_NAME = "daynode-static-v11";
 const STATIC_ASSETS = [
-    "/static/app.css?v=10",
-    "/static/app.js?v=10",
-    "/static/highlight.js?v=10",
-    "/static/postit.js?v=10",
-    "/static/htmx.min.js?v=10",
+    "/static/app.css?v=11",
+    "/static/app.js?v=11",
+    "/static/highlight.js?v=11",
+    "/static/postit.js?v=11",
+    "/static/htmx.min.js?v=11",
     "/favicon.svg",
     "/manifest.json"
 ];

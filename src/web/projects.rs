@@ -65,7 +65,7 @@ pub async fn projects_index(
 
     Ok(HtmlTemplate(ProjectsIndexTemplate {
         active_nav: "projects",
-        page_title: "Projects",
+        page_title: "Projeler",
         username: user.username,
         csrf_token: user.csrf_token,
         theme: user.theme,

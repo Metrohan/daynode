@@ -101,7 +101,7 @@ async fn api_v1_bearer_token_lifecycle_and_agent_workflows() {
         .unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
     let settings_html = body_string(resp).await;
-    let marker = "<strong>New token (copy now):</strong> <code>";
+    let marker = "<strong>Yeni token (şimdi kopyala):</strong> <code>";
     let start = settings_html
         .find(marker)
         .expect("raw token displayed once")
@@ -289,7 +289,7 @@ async fn api_v1_full_crud_for_timeline_tasks_notes_projects_and_calendar() {
         .await
         .unwrap();
     let settings_html = body_string(resp).await;
-    let marker = "<strong>New token (copy now):</strong> <code>";
+    let marker = "<strong>Yeni token (şimdi kopyala):</strong> <code>";
     let start = settings_html.find(marker).unwrap() + marker.len();
     let end = settings_html[start..].find("</code>").unwrap() + start;
     let bearer = format!("Bearer {}", &settings_html[start..end]);

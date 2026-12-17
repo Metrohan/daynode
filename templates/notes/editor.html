@@ -1,29 +1,29 @@
 {% extends "base.html" %}
 
 {% block title %}{{ page_title }}{% endblock %}
-{% block heading %}Note Editor{% endblock %}
+{% block heading %}Not Editörü{% endblock %}
 
 {% block content %}
 <div class="note-editor-layout">
     <div class="note-toolbar">
-        <a href="/notes" class="btn-secondary">&larr; All Notes</a>
+        <a href="/notes" class="btn-secondary">&larr; Tüm Notlar</a>
         <div class="note-toolbar-actions">
             <form method="post" action="/notes/{{ note.id }}/pin">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <button type="submit" class="btn-secondary">{% if note.is_pinned %}Unpin{% else %}Pin{% endif %}</button>
+                <button type="submit" class="btn-secondary">{% if note.is_pinned %}Sabitlemeyi Kaldır{% else %}Sabitle{% endif %}</button>
             </form>
             <form method="post" action="/notes/{{ note.id }}/convert-to-task">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <button type="submit" class="btn-secondary">Convert to Task</button>
+                <button type="submit" class="btn-secondary">Göreve Dönüştür</button>
             </form>
-            <a href="/notes/{{ note.id }}/export" class="btn-secondary">Export .md</a>
+            <a href="/notes/{{ note.id }}/export" class="btn-secondary">.md Dışa Aktar</a>
             <form method="post" action="/notes/{{ note.id }}/archive">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <button type="submit" class="btn-secondary">{% if note.is_archived %}Restore{% else %}Archive{% endif %}</button>
+                <button type="submit" class="btn-secondary">{% if note.is_archived %}Geri Al{% else %}Arşivle{% endif %}</button>
             </form>
             <form method="post" action="/notes/{{ note.id }}/delete">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                <button type="submit" class="btn-danger">Delete</button>
+                <button type="submit" class="btn-danger">Sil</button>
             </form>
         </div>
     </div>
@@ -43,12 +43,12 @@
                    value="{{ note.title }}"
                    required
                    maxlength="200"
-                   placeholder="Note title"
+                   placeholder="Not başlığı"
                    class="note-title-input">
 
             <div class="editor-meta-row">
-                <select name="project_id" aria-label="Project" class="meta-input">
-                    <option value="">No project</option>
+                <select name="project_id" aria-label="Proje" class="meta-input">
+                    <option value="">Proje yok (Genel)</option>
                     {% for proj in sidebar_projects %}
                     <option value="{{ proj.id }}"{% if note.project_id.unwrap_or(0) == proj.id %} selected{% endif %}>{{ proj.name }}</option>
                     {% endfor %}
@@ -56,25 +56,25 @@
                 <input type="text"
                        name="tags_csv"
                        value="{{ note.tags_csv }}"
-                       placeholder="Tags: rust, homelab, notes"
+                       placeholder="Etiketler: rust, homelab, notlar"
                        class="meta-input editor-tags-input">
-                <button type="submit" class="btn-primary">Save</button>
+                <button type="submit" class="btn-primary btn-pill">Kaydet</button>
             </div>
 
             <textarea name="content_md"
                       rows="18"
-                      placeholder="Write Markdown here… supports checklists (- [ ]), tables, and fenced code blocks."
+                      placeholder="Markdown yaz… kontrol listeleri (- [ ]), tablolar ve kod blokları desteklenir."
                       class="note-textarea">{{ note.content_md }}</textarea>
         </form>
 
         <div class="preview-pane" id="note-preview-pane">
-            <div class="preview-status">Last modified: {{ note.updated_at }}</div>
+            <div class="preview-status">Son güncelleme: {{ note.updated_at }}</div>
             <div class="md-body">{{ note.content_html|safe }}</div>
         </div>
     </div>
 
     <section class="linked-section">
-        <h3>Related Tasks</h3>
+        <h3 class="serif">Bağlı Görevler</h3>
         {% if !note.linked_tasks.is_empty() %}
         <div class="linked-list">
             {% for t in note.linked_tasks %}
@@ -82,7 +82,7 @@
                 <span{% if t.is_completed %} class="completed-text"{% endif %}>{{ t.title }}</span>
                 <form method="post" action="/notes/{{ note.id }}/unlink-task/{{ t.id }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                    <button type="submit" class="btn-link">Unlink</button>
+                    <button type="submit" class="btn-link">Bağı Kaldır</button>
                 </form>
             </div>
             {% endfor %}
@@ -92,12 +92,12 @@
         {% if !available_tasks.is_empty() %}
         <form method="post" action="/notes/{{ note.id }}/link-task" class="link-task-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <select name="task_id" aria-label="Select task to link" class="meta-input">
+            <select name="task_id" aria-label="Bağlanacak görevi seç" class="meta-input">
                 {% for t in available_tasks %}
                 <option value="{{ t.id }}">{{ t.title }}</option>
                 {% endfor %}
             </select>
-            <button type="submit" class="btn-secondary">Link Task</button>
+            <button type="submit" class="btn-secondary">Görevi Bağla</button>
         </form>
         {% endif %}
     </section>

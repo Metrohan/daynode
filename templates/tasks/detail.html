@@ -1,7 +1,10 @@
 <div class="detail-card">
     <div class="detail-header">
-        <h2>Task Details</h2>
-        <button type="button" class="icon-btn" data-close-detail="true" aria-label="Close detail panel">&times;</button>
+        <div class="detail-header-left">
+            <h2 class="serif">Görev Detayı</h2>
+            <span class="autosave-status" id="detail-autosave-status" aria-live="polite">Otomatik kayıt</span>
+        </div>
+        <button type="button" class="icon-btn" data-close-detail="true" aria-label="Detay panelini kapat">&times;</button>
     </div>
 
     <form method="post"
@@ -9,40 +12,48 @@
           hx-post="/tasks/{{ task.id }}/update"
           hx-target="#detail-panel"
           hx-swap="innerHTML"
+          data-autosave-form="true"
           class="stack-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <input type="hidden" name="return_to" value="{{ return_to }}">
 
         <label class="field">
-            <span>Title</span>
-            <input type="text" name="title" value="{{ task.title }}" required maxlength="240">
+            <span>Başlık</span>
+            <input type="text" name="title" value="{{ task.title }}" required maxlength="240" class="detail-title-input">
         </label>
+
+        <div class="quick-date-row" role="group" aria-label="Hızlı tarih seç">
+            <button type="button" class="chip-btn" data-quick-date="today">Bugün</button>
+            <button type="button" class="chip-btn" data-quick-date="tomorrow">Yarın</button>
+            <button type="button" class="chip-btn" data-quick-date="next-week">+1 Hafta</button>
+            <button type="button" class="chip-btn chip-muted" data-quick-date="clear">Temizle</button>
+        </div>
 
         <div class="field-grid">
             <label class="field">
-                <span>Due date</span>
+                <span>Son tarih</span>
                 <input type="date" name="due_date" value="{% match task.due_date %}{% when Some with (d) %}{{ d }}{% when None %}{% endmatch %}">
             </label>
             <label class="field">
-                <span>Due time</span>
+                <span>Saat</span>
                 <input type="time" name="due_time" value="{% match task.due_time %}{% when Some with (t) %}{{ t }}{% when None %}{% endmatch %}">
             </label>
         </div>
 
         <div class="field-grid">
             <label class="field">
-                <span>Priority</span>
+                <span>Öncelik</span>
                 <select name="priority" class="meta-input">
-                    <option value="0"{% if task.priority == 0 %} selected{% endif %}>None</option>
-                    <option value="1"{% if task.priority == 1 %} selected{% endif %}>Low</option>
-                    <option value="2"{% if task.priority == 2 %} selected{% endif %}>Medium</option>
-                    <option value="3"{% if task.priority == 3 %} selected{% endif %}>High</option>
+                    <option value="0"{% if task.priority == 0 %} selected{% endif %}>Normal</option>
+                    <option value="1"{% if task.priority == 1 %} selected{% endif %}>Düşük</option>
+                    <option value="2"{% if task.priority == 2 %} selected{% endif %}>Orta</option>
+                    <option value="3"{% if task.priority == 3 %} selected{% endif %}>Yüksek</option>
                 </select>
             </label>
             <label class="field">
-                <span>Project</span>
+                <span>Proje</span>
                 <select name="project_id" class="meta-input">
-                    <option value="">Inbox</option>
+                    <option value="">Gelen Kutusu</option>
                     {% for proj in projects %}
                     <option value="{{ proj.id }}"{% if task.project_id.unwrap_or(0) == proj.id %} selected{% endif %}>{{ proj.name }}</option>
                     {% endfor %}
@@ -50,60 +61,65 @@
             </label>
         </div>
 
-        <div class="field-grid">
-            <label class="field">
-                <span>Repeat</span>
-                <select name="recurrence_frequency" class="meta-input">
-                    <option value="none"{% if task.recurrence_frequency == "none" %} selected{% endif %}>Does not repeat</option>
-                    <option value="daily"{% if task.recurrence_frequency == "daily" %} selected{% endif %}>Daily</option>
-                    <option value="weekly"{% if task.recurrence_frequency == "weekly" %} selected{% endif %}>Weekly</option>
-                    <option value="monthly"{% if task.recurrence_frequency == "monthly" %} selected{% endif %}>Monthly</option>
-                    <option value="custom_days"{% if task.recurrence_frequency == "custom_days" %} selected{% endif %}>Every N days</option>
-                    <option value="custom_weeks"{% if task.recurrence_frequency == "custom_weeks" %} selected{% endif %}>Every N weeks</option>
-                    <option value="custom_months"{% if task.recurrence_frequency == "custom_months" %} selected{% endif %}>Every N months</option>
-                </select>
-            </label>
-            <label class="field">
-                <span>Interval</span>
-                <input type="number" name="recurrence_interval" min="1" max="365" value="{{ task.recurrence_interval }}">
-            </label>
-        </div>
-
-        <div class="field-grid">
-            <label class="field">
-                <span>Weekdays (optional)</span>
-                <input type="text" name="recurrence_weekdays" value="{{ task.recurrence_weekdays }}" placeholder="mon,wed,fri">
-            </label>
-            <label class="field">
-                <span>Repeat until</span>
-                <input type="date" name="recurrence_end_date" value="{{ task.recurrence_end_date }}">
-            </label>
-        </div>
-
         <label class="field">
-            <span>Tags (comma-separated)</span>
-            <input type="text" name="tags_csv" value="{{ task.tags_csv }}" placeholder="rust, homelab, urgent">
-        </label>
-
-        <label class="field">
-            <span>Description (Markdown)</span>
-            <textarea name="description_md" rows="5" placeholder="Add notes, links, or checklists…">{{ task.description_md }}</textarea>
+            <span>Açıklama (Markdown)</span>
+            <textarea name="description_md" rows="4" placeholder="Notlar, bağlantılar veya kontrol listesi…">{{ task.description_md }}</textarea>
         </label>
 
         {% if !task.description_html.is_empty() %}
         <div class="md-preview">
-            <div class="md-preview-label">Preview</div>
+            <div class="md-preview-label">Önizleme</div>
             <div class="md-body">{{ task.description_html|safe }}</div>
         </div>
         {% endif %}
 
+        <details class="detail-advanced"{% if task.recurrence_frequency != "none" || !task.tags_csv.is_empty() %} open{% endif %}>
+            <summary>Tekrar ve etiketler</summary>
+            <div class="detail-advanced-body">
+                <label class="field">
+                    <span>Etiketler (virgülle)</span>
+                    <input type="text" name="tags_csv" value="{{ task.tags_csv }}" placeholder="rust, homelab, acil">
+                </label>
+
+                <div class="field-grid">
+                    <label class="field">
+                        <span>Tekrar</span>
+                        <select name="recurrence_frequency" class="meta-input">
+                            <option value="none"{% if task.recurrence_frequency == "none" %} selected{% endif %}>Tekrarlanmaz</option>
+                            <option value="daily"{% if task.recurrence_frequency == "daily" %} selected{% endif %}>Günlük</option>
+                            <option value="weekly"{% if task.recurrence_frequency == "weekly" %} selected{% endif %}>Haftalık</option>
+                            <option value="monthly"{% if task.recurrence_frequency == "monthly" %} selected{% endif %}>Aylık</option>
+                            <option value="custom_days"{% if task.recurrence_frequency == "custom_days" %} selected{% endif %}>Her N gün</option>
+                            <option value="custom_weeks"{% if task.recurrence_frequency == "custom_weeks" %} selected{% endif %}>Her N hafta</option>
+                            <option value="custom_months"{% if task.recurrence_frequency == "custom_months" %} selected{% endif %}>Her N ay</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Aralık</span>
+                        <input type="number" name="recurrence_interval" min="1" max="365" value="{{ task.recurrence_interval }}">
+                    </label>
+                </div>
+
+                <div class="field-grid">
+                    <label class="field">
+                        <span>Günler (opsiyonel)</span>
+                        <input type="text" name="recurrence_weekdays" value="{{ task.recurrence_weekdays }}" placeholder="mon,wed,fri">
+                    </label>
+                    <label class="field">
+                        <span>Bitiş tarihi</span>
+                        <input type="date" name="recurrence_end_date" value="{{ task.recurrence_end_date }}">
+                    </label>
+                </div>
+            </div>
+        </details>
+
         <div class="detail-actions">
-            <button type="submit" class="btn-primary">Save</button>
+            <button type="submit" class="btn-primary btn-pill">Kaydet</button>
         </div>
     </form>
 
     <div class="subtasks-section">
-        <h3>Subtasks</h3>
+        <h3>Alt Adımlar</h3>
         <div class="subtask-list">
             {% for sub in task.subtasks %}
             <div class="subtask-row{% if sub.is_completed %} completed{% endif %}">
@@ -113,7 +129,7 @@
                         hx-vals='{"return_to": "{{ return_to }}"}'
                         hx-target="#detail-panel"
                         hx-swap="innerHTML"
-                        aria-label="Toggle subtask {{ sub.title }}">
+                        aria-label="Alt adımı işaretle: {{ sub.title }}">
                     {% if sub.is_completed %}&#10003;{% endif %}
                 </button>
                 <span class="subtask-title">{{ sub.title }}</span>
@@ -123,7 +139,7 @@
                         hx-vals='{"return_to": "{{ return_to }}"}'
                         hx-target="#detail-panel"
                         hx-swap="innerHTML"
-                        aria-label="Delete subtask">&times;</button>
+                        aria-label="Alt adımı sil">&times;</button>
             </div>
             {% endfor %}
         </div>
@@ -136,14 +152,14 @@
               class="subtask-add-form">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="return_to" value="{{ return_to }}">
-            <input type="text" name="title" placeholder="Add subtask…" required maxlength="240" class="meta-input">
-            <button type="submit" class="btn-secondary">Add</button>
+            <input type="text" name="title" placeholder="Alt adım ekle…" required maxlength="240" class="meta-input">
+            <button type="submit" class="btn-secondary">Ekle</button>
         </form>
     </div>
 
     {% if !task.linked_notes.is_empty() %}
     <div class="subtasks-section">
-        <h3>Related Notes</h3>
+        <h3>Bağlı Notlar</h3>
         <div class="linked-list">
             {% for note in task.linked_notes %}
             <a href="/notes/{{ note.id }}" class="linked-item">{{ note.title }}</a>
@@ -161,7 +177,7 @@
               data-close-on-submit="true">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="return_to" value="{{ return_to }}">
-            <button type="submit" class="btn-danger">Delete task</button>
+            <button type="submit" class="btn-danger">Görevi sil</button>
         </form>
     </div>
 </div>

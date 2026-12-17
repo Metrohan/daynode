@@ -167,11 +167,11 @@ pub async fn notes_index(
     Ok(HtmlTemplate(NotesIndexTemplate {
         active_nav: "notes",
         page_title: if show_archived {
-            "Archived Notes"
+            "Arşiv Notları"
         } else if show_unassigned {
-            "Quick Notes (Unassigned)"
+            "Hızlı Notlar (Genel)"
         } else {
-            "Notes"
+            "Notlar"
         },
         username: user.username,
         csrf_token: user.csrf_token,

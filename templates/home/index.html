@@ -1,38 +1,128 @@
 {% extends "base.html" %}
 
-{% block title %}Home{% endblock %}
-{% block heading %}Home{% endblock %}
+{% block title %}Bugün{% endblock %}
+{% block heading %}Bugün{% endblock %}
 
 {% block content %}
-<div class="home-layout">
-    {% if !today_blocks.is_empty() %}
-    <section class="focus-strip" aria-label="Today's scheduled focus">
-        <span class="focus-strip-label">Today's Timeline</span>
-        <div class="focus-strip-items">
+<div class="home-layout editorial-home">
+    <section class="editorial-hero">
+        <div class="editorial-hero-left">
+            <h1 class="hero-date serif">Bugün &middot; <span class="tabular">{{ today_date }}</span></h1>
+            <p class="hero-sub">
+                {{ today_tasks.len() }} görev &middot; {{ recent_notes.len() }} not &middot; {{ sidebar_projects.len() }} proje
+            </p>
+        </div>
+
+        {% if !today_blocks.is_empty() %}
+        <div class="timeline-inline" aria-label="Today's Timeline">
             {% for block in today_blocks %}
-            <a href="/projects/{{ block.project_id }}" class="focus-chip" style="border-left: 3px solid {{ block.project_color }}">
-                <strong>{{ block.project_name }}</strong>
+            <a href="/projects/{{ block.project_id }}" class="t-pill" title="{{ block.title }}">
+                <span class="project-dot-sm" style="background: {{ block.project_color }}"></span>
                 {% match block.start_time %}
                     {% when Some with (st) %}
-                    <span class="tabular">{{ st }}{% match block.end_time %}{% when Some with (et) %}–{{ et }}{% when None %}{% endmatch %}</span>
+                    <span class="tabular muted-text">{{ st }}</span>
                     {% when None %}
                 {% endmatch %}
+                <strong>{{ block.project_name }}</strong>
                 {% if !block.title.is_empty() %}
-                <span class="muted-text">&middot; {{ block.title }}</span>
+                <span class="muted-text t-pill-title">&middot; {{ block.title }}</span>
                 {% endif %}
             </a>
             {% endfor %}
+            <a href="/timeline" class="t-pill t-pill-link">Timeline &rarr;</a>
         </div>
-        <a href="/timeline" class="btn-link">Timeline &rarr;</a>
+        {% else %}
+        <div class="timeline-inline">
+            <a href="/timeline" class="t-pill t-pill-link">Haftalık Timeline &rarr;</a>
+        </div>
+        {% endif %}
+    </section>
+
+    {% if !sidebar_projects.is_empty() %}
+    <section class="home-section">
+        <div class="section-head">
+            <h2 class="serif">Odak Projeleri</h2>
+            <div class="section-links">
+                <a href="/projects" class="btn-link">Tüm Projeler &rarr;</a>
+            </div>
+        </div>
+        <div class="project-cards-grid editorial-proj-strip">
+            {% for proj in sidebar_projects %}
+            <a href="/projects/{{ proj.id }}"
+               class="home-project-card"
+               data-drop-project-id="{{ proj.id }}"
+               data-drop-project-name="{{ proj.name }}">
+                <div class="home-project-top">
+                    <span class="home-project-name">{{ proj.name }}</span>
+                    <span class="project-dot" style="background: {{ proj.color }}"></span>
+                </div>
+                <div class="home-project-stats">
+                    <span>{{ proj.open_task_count }} görev</span>
+                    <span>&middot;</span>
+                    <span><span data-project-note-count>{{ proj.note_count }}</span> not</span>
+                </div>
+                <div class="proj-accent-bar"><span style="background: {{ proj.color }}"></span></div>
+            </a>
+            {% endfor %}
+        </div>
     </section>
     {% endif %}
 
-    <section class="postit-composer" data-postit-color="yellow">
-        <div class="section-head">
-            <h2>Quick Post-it</h2>
-            <span class="muted-text">Jot it down &middot; drag left/right to sort &middot; drop onto any project</span>
+    {% let is_share_prefill = !prefill_title.is_empty() || !prefill_body.is_empty() %}
+    <section class="unified-composer postit-composer" data-postit-color="yellow">
+        <div class="unified-composer-head">
+            <div class="composer-tabs" role="tablist" aria-label="Hızlı ekleme türü">
+                <button type="button" class="composer-tab{% if !is_share_prefill %} active{% endif %}" data-composer-tab="home-task">Görev</button>
+                <button type="button" class="composer-tab{% if is_share_prefill %} active{% endif %}" data-composer-tab="home-note">Not</button>
+                <button type="button" class="composer-tab" data-composer-tab="home-project">Proje</button>
+            </div>
+            <span class="muted-text composer-hint">Enter ile anında kaydet</span>
         </div>
-        <form method="post" action="/notes" class="stack-form">
+
+        <form method="post"
+              action="/tasks"
+              hx-post="/tasks"
+              hx-target="#home-task-list"
+              hx-swap="afterbegin"
+              data-quick-add="true"
+              class="stack-form composer-pane"
+              data-composer-pane="home-task"
+              {% if is_share_prefill %}hidden{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="return_to" value="/">
+            <div class="quick-add-row">
+                <input type="text"
+                       name="title"
+                       id="quick-task-input"
+                       placeholder="Aklındakini yaz… (ör. Plan 28 kararını ver)"
+                       required
+                       maxlength="240"
+                       autocomplete="off"
+                       class="quick-input">
+                <button type="submit" class="btn-primary btn-pill">Ekle &crarr;</button>
+            </div>
+            <div class="quick-add-meta">
+                <input type="date" name="due_date" value="{{ today_date }}" aria-label="Son tarih" class="meta-input">
+                <select name="priority" aria-label="Öncelik" class="meta-input">
+                    <option value="0">Öncelik: Normal</option>
+                    <option value="1">Düşük</option>
+                    <option value="2">Orta</option>
+                    <option value="3">Yüksek</option>
+                </select>
+                <select name="project_id" aria-label="Proje" class="meta-input">
+                    <option value="">Gelen Kutusu</option>
+                    {% for proj in sidebar_projects %}
+                    <option value="{{ proj.id }}">{{ proj.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </form>
+
+        <form method="post"
+              action="/notes"
+              class="stack-form composer-pane"
+              data-composer-pane="home-note"
+              {% if !is_share_prefill %}hidden{% endif %}>
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" name="return_to" value="/">
             <input type="hidden" name="color" value="yellow">
@@ -40,108 +130,150 @@
                 <input type="text"
                        name="title"
                        value="{{ prefill_title }}"
-                       placeholder="Stick a quick note…"
+                       placeholder="Hızlı not başlığı…"
                        required
                        maxlength="200"
                        autocomplete="off"
                        class="quick-input">
-                <select name="project_id" aria-label="Assign to project" class="meta-input">
-                    <option value="">Quick Post-it (Unassigned)</option>
+                <select name="project_id" aria-label="Projeye ata" class="meta-input">
+                    <option value="">Hızlı Not (Genel)</option>
                     {% for proj in sidebar_projects %}
                     <option value="{{ proj.id }}">{{ proj.name }}</option>
                     {% endfor %}
                 </select>
-                <button type="submit" class="btn-primary">Stick Note</button>
+                <button type="submit" class="btn-primary btn-pill">Notu Kaydet</button>
             </div>
             <div class="postit-composer-bottom">
                 <textarea name="content_md"
                           rows="1"
-                          placeholder="Optional details, links, or checklist (- [ ] item)…"
+                          placeholder="Detaylar, bağlantılar veya kontrol listesi (- [ ] madde)…"
                           class="quick-note-body">{{ prefill_body }}</textarea>
-                <div class="swatch-row" role="group" aria-label="Post-it color">
-                    <button type="button" class="swatch swatch-yellow active" data-postit-swatch="yellow" aria-label="Yellow"></button>
-                    <button type="button" class="swatch swatch-mint" data-postit-swatch="mint" aria-label="Mint"></button>
-                    <button type="button" class="swatch swatch-sky" data-postit-swatch="sky" aria-label="Sky"></button>
-                    <button type="button" class="swatch swatch-peach" data-postit-swatch="peach" aria-label="Peach"></button>
-                    <button type="button" class="swatch swatch-lavender" data-postit-swatch="lavender" aria-label="Lavender"></button>
+                <div class="swatch-row" role="group" aria-label="Not rengi">
+                    <button type="button" class="swatch swatch-yellow active" data-postit-swatch="yellow" aria-label="Sarı"></button>
+                    <button type="button" class="swatch swatch-mint" data-postit-swatch="mint" aria-label="Adaçayı"></button>
+                    <button type="button" class="swatch swatch-sky" data-postit-swatch="sky" aria-label="Gökyüzü"></button>
+                    <button type="button" class="swatch swatch-peach" data-postit-swatch="peach" aria-label="Şeftali"></button>
+                    <button type="button" class="swatch swatch-lavender" data-postit-swatch="lavender" aria-label="Lavanta"></button>
                 </div>
+            </div>
+        </form>
+
+        <form method="post"
+              action="/projects"
+              class="stack-form composer-pane"
+              data-composer-pane="home-project"
+              hidden>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="quick-add-row">
+                <input type="text"
+                       name="name"
+                       placeholder="Yeni proje adı (örn. Homelab, Araştırma)…"
+                       required
+                       maxlength="80"
+                       autocomplete="off"
+                       class="quick-input">
+                <select name="priority" aria-label="Proje önceliği" class="meta-input">
+                    <option value="3">Odak</option>
+                    <option value="2">Yüksek</option>
+                    <option value="1" selected>Normal</option>
+                    <option value="0">Düşük</option>
+                </select>
+                <input type="color" name="color" value="#0f766e" aria-label="Proje rengi" class="color-input">
+                <button type="submit" class="btn-primary btn-pill">Oluştur</button>
             </div>
         </form>
     </section>
 
-    <section class="home-section">
-        <div class="section-head">
-            <h2>Projects by Priority</h2>
-            <div class="section-links">
-                <span class="muted-text drop-hint-label">Drop a Post-it on any project card</span>
-                <a href="/projects" class="btn-secondary">Manage Projects</a>
-            </div>
-        </div>
-        {% if sidebar_projects.is_empty() %}
-        <div class="empty-state">
-            <h2>No projects yet</h2>
-            <p>Create projects in <a href="/projects" class="inline-link">Projects</a> and rank them by priority.</p>
-        </div>
-        {% else %}
-        <div class="project-cards-grid">
-            {% for proj in sidebar_projects %}
-            <a href="/projects/{{ proj.id }}"
-               class="home-project-card"
-               data-drop-project-id="{{ proj.id }}"
-               data-drop-project-name="{{ proj.name }}"
-               style="border-top: 3px solid {{ proj.color }}">
-                <div class="home-project-top">
-                    <span class="home-project-name">{{ proj.name }}</span>
-                    <span class="priority-badge priority-badge-{{ proj.priority }}">{{ proj.priority_label() }}</span>
-                </div>
-                {% if !proj.description.is_empty() %}
-                <p class="home-project-desc">{{ proj.description }}</p>
-                {% endif %}
-                <div class="home-project-stats">
-                    <span>{{ proj.open_task_count }} tasks</span>
-                    <span>&middot;</span>
-                    <span><span data-project-note-count>{{ proj.note_count }}</span> notes</span>
-                </div>
-            </a>
-            {% endfor %}
-        </div>
-        {% endif %}
-    </section>
-
-    <div class="home-columns">
-        <section class="home-section home-notes-col">
+    <div class="home-columns editorial-columns">
+        <section class="editorial-panel home-today-col">
             <div class="section-head">
-                <h2>Post-it Board</h2>
+                <h2 class="serif">Bugünün Görevleri</h2>
+                <a href="/today" class="btn-link">Tümünü aç &rarr;</a>
+            </div>
+            <div class="task-list" id="home-task-list">
+                {% for task in today_tasks %}
+                <div class="task-row{% if task.is_completed %} completed{% endif %}{% if task.is_overdue %} overdue{% endif %}" id="task-row-{{ task.id }}">
+                    <button type="button"
+                            class="task-check priority-{{ task.priority }}"
+                            hx-post="/tasks/{{ task.id }}/toggle"
+                            hx-vals='{"return_to": "/"}'
+                            hx-target="#task-row-{{ task.id }}"
+                            hx-swap="outerHTML"
+                            aria-label="Tamamlandı işaretle: {{ task.title }}">
+                        {% if task.is_completed %}&#10003;{% endif %}
+                    </button>
+
+                    <button type="button"
+                            class="task-main"
+                            hx-get="/tasks/{{ task.id }}?return_to=/"
+                            hx-target="#detail-panel"
+                            hx-swap="innerHTML">
+                        <span class="task-title">{{ task.title }}</span>
+                        <span class="task-meta-line">
+                            {% match task.project_name %}
+                                {% when Some with (pname) %}
+                                <span class="meta-badge">
+                                    <span class="project-dot-sm" style="background: {% match task.project_color %}{% when Some with (c) %}{{ c }}{% when None %}#64748b{% endmatch %}"></span>
+                                    {{ pname }}
+                                </span>
+                                {% when None %}
+                            {% endmatch %}
+                            {% match task.due_date %}
+                                {% when Some with (d) %}
+                                <span class="meta-badge{% if task.is_overdue %} badge-overdue{% endif %}">
+                                    {{ d }}{% match task.due_time %}{% when Some with (t) %} {{ t }}{% when None %}{% endmatch %}
+                                </span>
+                                {% when None %}
+                            {% endmatch %}
+                            {% if task.subtask_total > 0 %}
+                                <span class="meta-badge">{{ task.subtask_done }}/{{ task.subtask_total }} alt adım</span>
+                            {% endif %}
+                        </span>
+                    </button>
+                </div>
+                {% endfor %}
+            </div>
+            {% if today_tasks.is_empty() %}
+            <div class="empty-state" id="empty-state">
+                <h2 class="serif">Bugün sakin</h2>
+                <p>Bugün için açık görev yok. Yukarıdan hemen ekleyebilir ya da <a href="/inbox" class="inline-link">Gelen Kutusu</a>'na bakabilirsin.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="editorial-panel home-notes-col">
+            <div class="section-head">
+                <h2 class="serif">Defter &amp; Hızlı Notlar</h2>
                 <div class="section-links">
                     {% if !quick_notes.is_empty() %}
-                    <a href="/notes?unassigned=1" class="meta-badge">{{ quick_notes.len() }} unassigned</a>
+                    <a href="/notes?unassigned=1" class="meta-badge">{{ quick_notes.len() }} genel</a>
                     {% endif %}
-                    <a href="/notes" class="btn-secondary">All Notes</a>
+                    <a href="/notes" class="btn-link">Tümü &rarr;</a>
                 </div>
             </div>
 
             {% if recent_notes.is_empty() %}
             <div class="empty-state">
-                <h2>Your board is clear</h2>
-                <p>Write a Quick Post-it above — slide it left or right to organize, or drag it onto a project.</p>
+                <h2 class="serif">Defter boş</h2>
+                <p>Yukarıdaki Not sekmesinden hızlıca bir fikir veya bağlantı kaydedebilirsin.</p>
             </div>
             {% else %}
-            <div class="postit-board" data-postit-board="true">
+            <div class="postit-board editorial-notes-stack" data-postit-board="true">
                 {% for note in recent_notes %}
                 <article class="postit-card postit-{{ note.color }}{% if note.is_pinned %} pinned{% endif %}"
                          draggable="true"
                          data-note-id="{{ note.id }}"
                          data-note-title="{{ note.title }}">
-                    <div class="postit-top">
-                        <span class="postit-grip" title="Drag to reorder or drop onto a project">&#8942;&#8942;</span>
+                    <div class="postit-top hover-reveal">
+                        <span class="postit-grip" title="Sürükleyip sırala veya bir projenin üstüne bırak">&#8942;&#8942;</span>
                         <div class="postit-nudge-group">
                             <form method="post" action="/notes/{{ note.id }}/convert-to-task" class="inline-form">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                 <input type="hidden" name="return_to" value="/">
-                                <button type="submit" class="nudge-btn" title="Convert Post-it to task" aria-label="Convert to task">&#10003;</button>
+                                <button type="submit" class="nudge-btn" title="Göreve dönüştür" aria-label="Göreve dönüştür">&#10003;</button>
                             </form>
-                            <button type="button" class="nudge-btn" data-postit-nudge="left" title="Slide left" aria-label="Slide left">&larr;</button>
-                            <button type="button" class="nudge-btn" data-postit-nudge="right" title="Slide right" aria-label="Slide right">&rarr;</button>
+                            <button type="button" class="nudge-btn" data-postit-nudge="left" title="Sola kaydır" aria-label="Sola kaydır">&larr;</button>
+                            <button type="button" class="nudge-btn" data-postit-nudge="right" title="Sağa kaydır" aria-label="Sağa kaydır">&rarr;</button>
                         </div>
                     </div>
 
@@ -149,7 +281,7 @@
                         <div class="note-card-header">
                             <h3>{{ note.title }}</h3>
                             {% if note.is_pinned %}
-                            <span class="meta-badge badge-pin">Pinned</span>
+                            <span class="meta-badge badge-pin">Sabit</span>
                             {% endif %}
                         </div>
                         {% if !note.excerpt.is_empty() %}
@@ -166,18 +298,18 @@
                                         {{ pname }}
                                     </a>
                                 {% when None %}
-                                    <span class="meta-badge badge-unassigned" data-note-project-badge>Quick Post-it</span>
+                                    <span class="meta-badge badge-unassigned" data-note-project-badge>Hızlı Not</span>
                             {% endmatch %}
                             {% for tag in note.tags %}
                             <span class="meta-badge">#{{ tag }}</span>
                             {% endfor %}
                         </div>
                         {% if !sidebar_projects.is_empty() %}
-                        <form method="post" action="/notes/{{ note.id }}/assign-project" class="inline-assign-form">
+                        <form method="post" action="/notes/{{ note.id }}/assign-project" class="inline-assign-form hover-reveal">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                             <input type="hidden" name="return_to" value="/">
-                            <select name="project_id" aria-label="Move note to project" class="mini-select" data-autosubmit="true">
-                                <option value="">Unassigned</option>
+                            <select name="project_id" aria-label="Notu projeye taşı" class="mini-select" data-autosubmit="true">
+                                <option value="">Genel</option>
                                 {% for proj in sidebar_projects %}
                                 <option value="{{ proj.id }}"{% if note.project_id.unwrap_or(0) == proj.id %} selected{% endif %}>{{ proj.name }}</option>
                                 {% endfor %}
@@ -190,32 +322,8 @@
             </div>
             {% endif %}
         </section>
-
-        <section class="home-section home-today-col">
-            <div class="section-head">
-                <h2>Today ({{ today_date }})</h2>
-                <a href="/today" class="btn-secondary">Open Today</a>
-            </div>
-            {% if today_tasks.is_empty() %}
-            <div class="empty-state">
-                <h2>Clear schedule</h2>
-                <p>No tasks due today. Check <a href="/inbox" class="inline-link">Inbox</a> or plan in <a href="/timeline" class="inline-link">Timeline</a>.</p>
-            </div>
-            {% else %}
-            <div class="task-list">
-                {% for task in today_tasks %}
-                <a href="/today" class="task-row{% if task.is_overdue %} overdue{% endif %}">
-                    <span class="task-title">{{ task.title }}</span>
-                    {% match task.project_name %}
-                        {% when Some with (pname) %}
-                        <span class="meta-badge">{{ pname }}</span>
-                        {% when None %}
-                    {% endmatch %}
-                </a>
-                {% endfor %}
-            </div>
-            {% endif %}
-        </section>
     </div>
+
+    <aside class="detail-panel drawer-overlay" id="detail-panel" aria-label="Görev detayları"></aside>
 </div>
 {% endblock %}

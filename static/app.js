@@ -7,7 +7,7 @@
         }
     });
 
-    // Clear quick-add input and hide empty state after HTMX task creation.
+    // Clear quick-add input, hide empty state, and show auto-save feedback after HTMX requests.
     document.addEventListener("htmx:afterRequest", (evt) => {
         const form = evt.detail.elt;
         if (form && form.matches('[data-quick-add="true"]') && evt.detail.successful) {
@@ -23,23 +23,173 @@
             const panel = document.getElementById("detail-panel");
             if (panel) panel.innerHTML = "";
         }
+        if (form && form.matches('[data-autosave-form="true"]') && evt.detail.successful) {
+            const status = document.getElementById("detail-autosave-status");
+            if (status) {
+                status.textContent = "Kaydedildi ✓";
+                status.classList.add("saved");
+            }
+        }
     });
 
     // Close detail panel via close button or Escape key.
+    const closeDetailPanel = () => {
+        const panel = document.getElementById("detail-panel");
+        if (panel && panel.innerHTML.trim() !== "") {
+            panel.innerHTML = "";
+            return true;
+        }
+        return false;
+    };
+
     document.addEventListener("click", (evt) => {
         if (evt.target && evt.target.closest('[data-close-detail="true"]')) {
-            const panel = document.getElementById("detail-panel");
-            if (panel) panel.innerHTML = "";
+            closeDetailPanel();
         }
     });
 
-    document.addEventListener("keydown", (evt) => {
-        if (evt.key === "Escape") {
-            const panel = document.getElementById("detail-panel");
-            if (panel && panel.innerHTML.trim() !== "") {
-                panel.innerHTML = "";
+    // Unified Composer tabs (Home & Quick Modal).
+    document.addEventListener("click", (evt) => {
+        const tab = evt.target && evt.target.closest("[data-composer-tab]");
+        if (!tab) return;
+        const target = tab.dataset.composerTab;
+        const container = tab.closest(".unified-composer, .quick-modal-card");
+        if (!container) return;
+
+        container.querySelectorAll("[data-composer-tab]").forEach((btn) => {
+            btn.classList.toggle("active", btn === tab);
+        });
+        container.querySelectorAll("[data-composer-pane]").forEach((pane) => {
+            const show = pane.dataset.composerPane === target;
+            pane.hidden = !show;
+            if (show) {
+                const input = pane.querySelector('input[type="text"]');
+                if (input) input.focus();
             }
+        });
+    });
+
+    // Global Quick Modal open/close (⌘K / Ctrl+K or "+ Hızlı Ekle" button).
+    const quickModal = document.getElementById("quick-modal");
+    const openQuickBtn = document.getElementById("open-quick-modal");
+    const closeQuickBtn = document.getElementById("close-quick-modal");
+
+    const setQuickModal = (open) => {
+        if (!quickModal) return;
+        quickModal.hidden = !open;
+        if (open) {
+            const input = quickModal.querySelector('.composer-pane:not([hidden]) input[type="text"]');
+            if (input) requestAnimationFrame(() => input.focus());
         }
+    };
+
+    if (openQuickBtn) openQuickBtn.addEventListener("click", () => setQuickModal(true));
+    if (closeQuickBtn) closeQuickBtn.addEventListener("click", () => setQuickModal(false));
+    if (quickModal) {
+        quickModal.addEventListener("click", (evt) => {
+            if (evt.target === quickModal) setQuickModal(false);
+        });
+    }
+
+    // 1-click quick date pills inside Task Detail drawer.
+    const formatDateISO = (d) => {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+    };
+
+    const triggerAutosave = (form) => {
+        if (!form) return;
+        const status = document.getElementById("detail-autosave-status");
+        if (status) {
+            status.textContent = "Kaydediliyor…";
+            status.classList.remove("saved");
+        }
+        if (window.htmx) {
+            window.htmx.trigger(form, "submit");
+        } else {
+            form.requestSubmit();
+        }
+    };
+
+    document.addEventListener("click", (evt) => {
+        const btn = evt.target && evt.target.closest("[data-quick-date]");
+        if (!btn) return;
+        const form = btn.closest("form");
+        if (!form) return;
+        const dateInput = form.querySelector('input[name="due_date"]');
+        if (!dateInput) return;
+
+        const mode = btn.dataset.quickDate;
+        const now = new Date();
+        if (mode === "today") {
+            dateInput.value = formatDateISO(now);
+        } else if (mode === "tomorrow") {
+            now.setDate(now.getDate() + 1);
+            dateInput.value = formatDateISO(now);
+        } else if (mode === "next-week") {
+            now.setDate(now.getDate() + 7);
+            dateInput.value = formatDateISO(now);
+        } else if (mode === "clear") {
+            dateInput.value = "";
+        }
+        triggerAutosave(form);
+    });
+
+    // Debounced auto-save for Task Detail form fields.
+    let autosaveTimer = null;
+    document.addEventListener("change", (evt) => {
+        const el = evt.target;
+        const form = el && el.closest('[data-autosave-form="true"]');
+        if (!form) return;
+        if (el.tagName === "SELECT" || el.type === "date" || el.type === "time" || el.type === "number") {
+            if (autosaveTimer) clearTimeout(autosaveTimer);
+            triggerAutosave(form);
+        }
+    });
+
+    document.addEventListener("input", (evt) => {
+        const el = evt.target;
+        const form = el && el.closest('[data-autosave-form="true"]');
+        if (!form) return;
+        if (el.tagName === "TEXTAREA" || el.type === "text") {
+            const status = document.getElementById("detail-autosave-status");
+            if (status) {
+                status.textContent = "Değişiklik var…";
+                status.classList.remove("saved");
+            }
+            if (autosaveTimer) clearTimeout(autosaveTimer);
+            autosaveTimer = setTimeout(() => triggerAutosave(form), 750);
+        }
+    });
+
+    // Escape closes Quick Modal, User Menu, or Detail Panel.
+    document.addEventListener("keydown", (evt) => {
+        if ((evt.metaKey || evt.ctrlKey) && evt.key.toLowerCase() === "k") {
+            evt.preventDefault();
+            setQuickModal(quickModal ? quickModal.hidden : true);
+            return;
+        }
+        if (evt.key === "Escape") {
+            if (quickModal && !quickModal.hidden) {
+                setQuickModal(false);
+                return;
+            }
+            document.querySelectorAll("details.user-menu[open]").forEach((d) => {
+                d.open = false;
+            });
+            closeDetailPanel();
+        }
+    });
+
+    // Close user menu on outside click.
+    document.addEventListener("click", (evt) => {
+        document.querySelectorAll("details.user-menu[open]").forEach((menu) => {
+            if (!menu.contains(evt.target)) {
+                menu.open = false;
+            }
+        });
     });
 
     // Bulk selection toolbar visibility.
@@ -49,29 +199,13 @@
         if (!bar || !countEl) return;
         const checked = document.querySelectorAll(".bulk-select:checked").length;
         bar.hidden = checked === 0;
-        countEl.textContent = `${checked} selected`;
+        countEl.textContent = `${checked} seçili`;
     };
     document.addEventListener("change", (evt) => {
         if (evt.target && evt.target.classList.contains("bulk-select")) {
             updateBulkBar();
         }
     });
-
-    // Mobile sidebar drawer controls.
-    const sidebar = document.getElementById("sidebar");
-    const backdrop = document.getElementById("sidebar-backdrop");
-    const openBtn = document.getElementById("open-sidebar");
-    const closeBtn = document.getElementById("close-sidebar");
-
-    const setSidebar = (open) => {
-        if (!sidebar || !backdrop) return;
-        sidebar.classList.toggle("open", open);
-        backdrop.classList.toggle("open", open);
-    };
-
-    if (openBtn) openBtn.addEventListener("click", () => setSidebar(true));
-    if (closeBtn) closeBtn.addEventListener("click", () => setSidebar(false));
-    if (backdrop) backdrop.addEventListener("click", () => setSidebar(false));
 
     // Client-side theme toggle (cycles system -> dark -> light).
     const html = document.documentElement;
@@ -135,7 +269,8 @@
             if (quick) {
                 quick.focus();
             } else {
-                window.location.href = "/inbox";
+                const openBtn = document.getElementById("open-quick-modal");
+                if (openBtn) openBtn.click();
             }
         } else if (evt.key === "/") {
             evt.preventDefault();
