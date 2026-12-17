@@ -43,11 +43,11 @@
         <div class="section-head">
             <h2 class="serif">Odak Projeleri</h2>
             <div class="section-links">
-                <a href="/projects" class="btn-link">Tüm Projeler &rarr;</a>
+                <a href="/projects" class="btn-link">Tüm Projeler ({{ sidebar_projects.len() }}) &rarr;</a>
             </div>
         </div>
         <div class="project-cards-grid editorial-proj-strip">
-            {% for proj in sidebar_projects %}
+            {% for proj in sidebar_projects.iter().take(5) %}
             <a href="/projects/{{ proj.id }}"
                class="home-project-card"
                data-drop-project-id="{{ proj.id }}"

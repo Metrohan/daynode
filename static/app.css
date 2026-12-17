@@ -1803,10 +1803,36 @@ kbd {
 }
 
 .editorial-header .topbar-search {
-    width: 170px;
+    width: 156px;
+    flex-shrink: 1;
     border-radius: 999px;
     background: var(--surface);
-    padding: 0.32rem 0.75rem;
+    border: 1px solid var(--border);
+    padding: 0;
+    overflow: hidden;
+}
+
+.editorial-header .topbar-search svg {
+    left: 0.7rem;
+}
+
+.editorial-header .topbar-search input,
+.editorial-header .topbar-search input:focus {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 0.4rem 0.7rem 0.4rem 2rem;
+    outline: none;
+}
+
+.editorial-header .topbar-search:focus-within {
+    border-color: var(--accent);
+}
+
+.header-actions .btn-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .user-menu {
@@ -2026,11 +2052,15 @@ kbd {
 
 /* Unified Quick Composer */
 .unified-composer {
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
+    background: var(--surface) !important;
+    border: 1px solid var(--border-strong) !important;
     border-radius: var(--radius-lg);
     padding: 1rem 1.25rem;
     box-shadow: var(--shadow-md);
+}
+
+.unified-composer::before {
+    display: none !important;
 }
 
 .unified-composer-head {
